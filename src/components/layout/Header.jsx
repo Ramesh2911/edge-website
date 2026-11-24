@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Menu,
@@ -10,11 +10,14 @@ import {
   UserRound,
   Building2,
   LogOut,
+  Bell,
+  MapPin,
 } from "lucide-react";
 import { navLinks } from "../../data/staticData";
 import { getMenusForRole } from "../../data/roleMenus";
 import { useAuth } from "../../context/AuthContext";
 import authService from "../../services/auth.service";
+import notificationService from "../../services/notification.service";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import logo from "../../assets/logo.png";
 
@@ -52,8 +55,72 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [openService, setOpenService] = useState(false);
   const [openAccount, setOpenAccount] = useState(false);
+  const [location, setLocation] = useState(
+    () => localStorage.getItem("er_location") || "All India"
+  );
+  const [notifs, setNotifs] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const [openBell, setOpenBell] = useState(false);
+  const bellRef = useRef(null);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+
+  // Point 1 — notification bell (dropdown inbox for logged-in members)
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    notificationService
+      .getUnreadCount()
+      .then((r) => alive && setUnread(Number(r.data?.data ?? 0)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!openBell || !user) return;
+    notificationService
+      .getNotifications(1, 15)
+      .then((r) => {
+        const d = r.data?.data || {};
+        setNotifs(d.notifications || []);
+        setUnread(Number(d.unreadCount ?? 0));
+      })
+      .catch(() => {});
+  }, [openBell, user]);
+
+  useEffect(() => {
+    if (!openBell) return;
+    const onDoc = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) setOpenBell(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [openBell]);
+
+  const openNotif = async (n) => {
+    setOpenBell(false);
+    try {
+      if (Number(n.is_read) !== 1) {
+        await notificationService.markAsRead(n.id);
+        setUnread((u) => Math.max(u - 1, 0));
+      }
+    } catch { /* silent */ }
+    const refType = String(n.reference_type || "").toLowerCase();
+    if (n.reference_id && (refType === "property" || refType.includes("propert"))) {
+      navigate(`/properties/details/${n.reference_id}`);
+    }
+  };
+
+  const pickLocation = () => {
+    const cities = ["All India", "Kolkata", "Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Chennai", "Pune", "Ahmedabad"];
+    const current = location;
+    const idx = cities.indexOf(current);
+    const next = cities[(idx + 1) % cities.length];
+    setLocation(next);
+    localStorage.setItem("er_location", next);
+  };
 
   const role = (user?.role_name || "").toLowerCase();
   const firstName = user?.full_name?.split(" ")[0] || "there";
@@ -234,11 +301,78 @@ export default function Header() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-4">
+          <button
+            type="button"
+            onClick={pickLocation}
+            title="Change location"
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#6FA82C] transition-colors"
+          >
+            <MapPin size={14} className="text-[#1E4C8C]" />
+            {location}
+          </button>
+          {user && (
+            <div className="relative" ref={bellRef}>
+              <button
+                type="button"
+                onClick={() => setOpenBell((v) => !v)}
+                aria-label="Notifications"
+                className="relative p-2 rounded-full text-[#1E4C8C] hover:bg-[#EAF0F8] transition-colors"
+              >
+                <Bell size={18} />
+                {unread > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                )}
+              </button>
+              {openBell && (
+                <div className="absolute right-0 top-full pt-2 z-50">
+                  <div className="bg-white rounded-xl border border-[#1E4C8C]/10 shadow-lift w-[320px] max-h-[380px] overflow-hidden">
+                    <div className="px-4 py-3 border-b border-[#1E4C8C]/10 flex items-center justify-between">
+                      <p className="text-sm font-semibold text-slate-700">Notifications</p>
+                      {unread > 0 && (
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-[#1E4C8C]"
+                          onClick={async () => {
+                            try {
+                              await notificationService.markAllAsRead();
+                              setUnread(0);
+                              setNotifs((prev) => prev.map((n) => ({ ...n, is_read: 1 })));
+                            } catch { /* silent */ }
+                          }}
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-[320px] overflow-y-auto">
+                      {notifs.length === 0 ? (
+                        <p className="px-4 py-6 text-sm text-slate-500 text-center">No notifications yet</p>
+                      ) : (
+                        notifs.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => openNotif(n)}
+                            className={`w-full text-left px-4 py-3 border-b border-slate-100 hover:bg-[#EAF6DE]/40 transition-colors ${Number(n.is_read) !== 1 ? "bg-[#F7FAFF]" : ""}`}
+                          >
+                            <p className="text-sm font-semibold text-slate-700 leading-snug">{n.title || "Update"}</p>
+                            <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           <Link
             to="/add-property"
             className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
           >
-            List Property
+            Post Property
             <span className="bg-[#7CB93D] text-white text-[10px] px-1.5 py-0.5 rounded-full">FREE</span>
           </Link>
           <DesktopAccount />
@@ -373,12 +507,20 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={pickLocation}
+              className="flex items-center gap-1 text-xs font-semibold text-slate-600"
+            >
+              <MapPin size={13} className="text-[#1E4C8C]" />
+              {location}
+            </button>
             <Link
               to="/add-property"
               onClick={() => setOpen(false)}
               className="flex items-center gap-1.5 text-xs font-semibold text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
             >
-              List Property
+              Post Property
               <span className="bg-[#7CB93D] text-white text-[10px] px-1.5 py-0.5 rounded-full">FREE</span>
             </Link>
             {!user && (

@@ -19,6 +19,7 @@ export default function BuyerRequirement() {
     // Modal Tracking & Refinement Logic
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
+    const [modalSuccess, setModalSuccess] = useState(false);
 
     const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm({
         defaultValues: {
@@ -52,6 +53,7 @@ export default function BuyerRequirement() {
 
     const handleOpenCreateModal = () => {
         setEditingId(null);
+        setModalSuccess(false);
         reset({
             title: '', purpose: 'buy', type: 'house', minBudget: '', maxBudget: '',
             city: '', beds: '1', baths: '1', minArea: '', maxArea: '', amenities: [],
@@ -76,8 +78,13 @@ export default function BuyerRequirement() {
             }
 
             toast.success(editingId ? 'Requirement criteria updated.' : 'New blueprint requirement deployed live!');
-            setIsModalOpen(false);
             fetchRequirements();
+            // Success tick — show confirmation inside the modal (point 16)
+            setModalSuccess(true);
+            setTimeout(() => {
+                setModalSuccess(false);
+                setIsModalOpen(false);
+            }, 1800);
         } catch (err) {
             toast.error(err.message || 'Data stream synchronization error.');
         } finally {
@@ -200,6 +207,17 @@ export default function BuyerRequirement() {
                             <button onClick={() => setIsModalOpen(false)} className="text-xs font-bold text-slate-400 hover:text-slate-600">Close</button>
                         </div>
 
+                        {modalSuccess ? (
+                            <div className="text-center py-10">
+                                <span className="w-16 h-16 mx-auto rounded-full bg-emerald-50 flex items-center justify-center mb-4">
+                                    <CheckCircle className="w-8 h-8 text-emerald-600" />
+                                </span>
+                                <h4 className="text-lg font-bold text-slate-900 dark:text-white">
+                                    {editingId ? 'Requirement updated successfully!' : 'Requirement created successfully!'}
+                                </h4>
+                                <p className="text-xs text-slate-400 mt-1.5">Our team will start matching properties for you.</p>
+                            </div>
+                        ) : (
                         <form onSubmit={handleSubmit(onSubmitPipeline)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                             <div>
                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Requirement Title Name *</label>
@@ -291,6 +309,7 @@ export default function BuyerRequirement() {
                                 {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />} Commit Requirement
                             </button>
                         </form>
+                        )}
                     </div>
                 </div>
             )}

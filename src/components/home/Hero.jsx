@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { heroSlides } from "../../data/staticData";
 import propertyService from "../../services/property.service";
+import bannerService from "../../services/banner.service";
+import { resolveImageUrl } from "../../utils/imageUrl";
 import HeroSlider from "./HeroSlider";
 
 const RECENT_KEY = "edge_recent_searches";
@@ -32,6 +34,37 @@ export default function Hero() {
   const [isListening, setIsListening] = useState(false);
   const [recent, setRecent] = useState(loadRecent);
   const [showRecent, setShowRecent] = useState(false);
+  const [slides, setSlides] = useState(heroSlides);
+
+  // Point 1 — dynamic banners from admin; fall back to static slides.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await bannerService.getActive();
+        const list = Array.isArray(res?.data?.data)
+          ? res.data.data
+          : Array.isArray(res?.data)
+            ? res.data
+            : [];
+        if (alive && list.length > 0) {
+          setSlides(
+            list.map((b) => ({
+              id: `banner-${b.id}`,
+              image: resolveImageUrl(b.image),
+              title: b.title || "",
+              link: b.link || "",
+            }))
+          );
+        }
+      } catch {
+        /* keep static fallback */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Fetch dynamic categories
   useEffect(() => {
@@ -122,7 +155,7 @@ export default function Hero() {
 
   return (
     <>
-      <HeroSlider slides={heroSlides} />
+      <HeroSlider slides={slides} />
 
       {/* Search card — straddles the hero's bottom edge (half on image, half below) */}
       <div className="relative z-20 -mt-8 sm:-mt-10 mb-4 sm:mb-6 px-4 sm:px-14">

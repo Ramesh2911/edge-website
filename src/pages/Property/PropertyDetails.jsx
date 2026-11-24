@@ -241,6 +241,9 @@ export default function PropertyDetails() {
     const handleEnquiry = async (formData) => {
         try {
             await propertyService.interestedProperty(property.id, {
+                name: formData.name,
+                email: formData.email,
+                phone: formData.phone,
                 message:
                     formData.message?.trim() ||
                     `Hi, I'm interested in ${property.title}. Please share more details.`,

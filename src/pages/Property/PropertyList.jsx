@@ -450,7 +450,7 @@ export default function PropertyList() {
                                     type="text"
                                     value={keywordDraft}
                                     onChange={(e) => setKeywordDraft(e.target.value)}
-                                    placeholder="Search by title, locality or project…"
+                                    placeholder="Search by title, city or property ID…"
                                     className="w-full bg-transparent border-none rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
                                 />
                             </div>

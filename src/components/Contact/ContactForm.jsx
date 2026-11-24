@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Loader2 } from 'lucide-react';
+import api from '../../services/api';
 
 export default function ContactForm() {
     const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: 'Buying', message: '' });
@@ -38,14 +39,7 @@ export default function ContactForm() {
 
         setIsSubmitting(true);
         try {
-            // Production API Simulation
-            const response = await fetch('/api/v1/contact', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData),
-            });
-
-            if (!response.ok) throw new Error('Network payload rejected');
+            await api.post('/contact', formData);
 
             toast.success('Inquiry submitted! An advisor will reach out shortly.');
             setFormData({ name: '', email: '', phone: '', subject: 'Buying', message: '' });

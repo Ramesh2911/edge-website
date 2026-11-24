@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import {
     Loader2,
@@ -81,6 +81,8 @@ const VOICE_FIELD_LABELS = {
 
 export default function AddProperty() {
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [created, setCreated] = useState(false);
+    const navigate = useNavigate();
     const [dynamicCategories, setDynamicCategories] = useState([]);
     const [dynamicAmenities, setDynamicAmenities] = useState([]);
     const [isLoadingLookups, setIsLoadingLookups] = useState(true);
@@ -296,6 +298,7 @@ export default function AddProperty() {
             setImgPreviews([]);
             setRawImages([]);
             removeFloorPlan();
+            setCreated(true);
         } catch (err) {
             toast.error(err?.response?.data?.message || err.message || "Failed to create property.");
         } finally {
@@ -833,6 +836,39 @@ export default function AddProperty() {
                     <Mic size={22} />
                 </button>
             </div>
+
+            {/* Success tick overlay (point 16) */}
+            {created && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-8 text-center">
+                        <span className="w-16 h-16 mx-auto rounded-full bg-green-50 flex items-center justify-center mb-4">
+                            <CheckCircle2 size={36} className="text-green-600" />
+                        </span>
+                        <h3 className="font-display text-xl text-slate-900 font-semibold">
+                            Property listing created successfully!
+                        </h3>
+                        <p className="text-sm text-slate-500 mt-2">
+                            Your property is now pending verification. You can track it from My Properties.
+                        </p>
+                        <div className="flex gap-3 mt-6">
+                            <button
+                                type="button"
+                                onClick={() => setCreated(false)}
+                                className="flex-1 py-2.5 rounded-xl border-2 border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition"
+                            >
+                                Add Another
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate("/my-properties")}
+                                className="flex-1 py-2.5 rounded-xl bg-[#7CB93D] hover:bg-[#6FA82C] text-white text-sm font-semibold transition"
+                            >
+                                View My Properties
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 }

@@ -1,16 +1,33 @@
 import { useState, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { createBuyerRequirement } from "../../services/lead.service";
+import leadService, { createBuyerRequirement } from "../../services/lead.service";
+import settingService from "../../services/setting.service";
 
 export default function LeadPopup() {
   const [visible, setVisible] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [heading, setHeading] = useState("Subscribe to our Newsletter");
   const [form, setForm] = useState({
     name: "",
     phone: "",
     email: "",
   });
+
+  // Point 17 — heading comes from admin site settings
+  useEffect(() => {
+    let alive = true;
+    settingService
+      .getPublic()
+      .then((res) => {
+        const data = res?.data?.data || res?.data || {};
+        if (alive && data.popup_heading) setHeading(data.popup_heading);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     const shown = sessionStorage.getItem("lead_popup_shown");
@@ -51,6 +68,10 @@ export default function LeadPopup() {
     setLoading(true);
     try {
       await createBuyerRequirement(form);
+      // Also subscribe the email to the newsletter list (point 17)
+      if (form.email?.trim()) {
+        leadService.subscribeNewsletter(form.email.trim(), "popup").catch(() => {});
+      }
       toast.success("Requirements submitted successfully!");
       setSubmitted(true);
       sessionStorage.setItem("lead_popup_shown", "true");
@@ -100,7 +121,7 @@ export default function LeadPopup() {
           ) : (
             <>
               <div className="mb-6">
-                <h2 className="text-2xl font-bold text-[#2B2D2E]">Find Your Dream Property</h2>
+                <h2 className="text-2xl font-bold text-[#2B2D2E]">{heading}</h2>
                 <p className="text-sm text-[#6B6E6F] mt-1">Tell us what you're looking for and we'll get back to you.</p>
               </div>
 
