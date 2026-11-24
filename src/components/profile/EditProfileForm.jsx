@@ -41,6 +41,8 @@ export default function EditProfileForm({
 
     const [preview, setPreview] = useState("");
 
+    const [formError, setFormError] = useState("");
+
     useEffect(() => {
 
         if (user) {
@@ -286,6 +288,13 @@ export default function EditProfileForm({
 
             </div>
 
+            {/* Error */}
+            {formError ? (
+                <div className="mt-5 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+                    {formError}
+                </div>
+            ) : null}
+
             {/* Buttons */}
 
             <div className="flex justify-end gap-3 mt-8 pt-5 border-t border-slate-100">
@@ -314,51 +323,72 @@ export default function EditProfileForm({
 
                         e.preventDefault();
 
+                        const name = formData.full_name.trim();
+                        const mobile = formData.mobile.trim();
+                        const pincode = formData.pincode.trim();
+
+                        if (name.length < 3) {
+                            setFormError("Full Name must be at least 3 characters.");
+                            return;
+                        }
+
+                        if (!/^\d{10,15}$/.test(mobile)) {
+                            setFormError("Enter a valid Mobile Number (10-15 digits).");
+                            return;
+                        }
+
+                        if (pincode && !/^\d{4,10}$/.test(pincode)) {
+                            setFormError("Enter a valid Pincode (4-10 digits) or leave it blank.");
+                            return;
+                        }
+
+                        setFormError("");
+
                         const data = new FormData();
 
                         data.append(
                             "full_name",
-                            formData.full_name
+                            name
                         );
 
                         data.append(
                             "mobile",
-                            formData.mobile
+                            mobile
                         );
 
                         data.append(
                             "company_name",
-                            formData.company_name
+                            formData.company_name.trim()
                         );
 
                         data.append(
                             "rera_number",
-                            formData.rera_number
+                            formData.rera_number.trim()
                         );
 
                         data.append(
                             "address",
-                            formData.address
+                            formData.address.trim()
                         );
 
                         data.append(
                             "city",
-                            formData.city
+                            formData.city.trim()
                         );
 
                         data.append(
                             "state",
-                            formData.state
+                            formData.state.trim()
                         );
 
                         data.append(
                             "country",
-                            formData.country
+                            formData.country.trim()
                         );
 
                         data.append(
                             "pincode",
-                            formData.pincode
+                            pincode
                         );
 
                         if (formData.profile_image) {

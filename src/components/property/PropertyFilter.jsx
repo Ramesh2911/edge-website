@@ -31,10 +31,14 @@ import {
 // NOTE: sort is intentionally NOT here — it lives in the results toolbar.
 
 const BEDROOM_OPTIONS = ["1", "2", "3", "4+"];
+// Point 9 — Buy / Sell / Rent / Resale. Sell & Resale map to property_for=Sale
+// (no separate resale flag exists yet in the data model).
 const LISTING_OPTIONS = [
     { value: "", label: "Any" },
     { value: "Sale", label: "Buy" },
+    { value: "Sale", label: "Sell" },
     { value: "Rent", label: "Rent" },
+    { value: "Sale", label: "Resale" },
 ];
 const DEFAULT_TYPES = [
     "Apartment",
@@ -100,6 +104,7 @@ export default function PropertyFilter({
     const {
         location = "",
         listingType = "",
+        listingLabel = "",
         propertyTypes = [],
         bedrooms = [],
         minPrice = "",
@@ -107,6 +112,10 @@ export default function PropertyFilter({
         minArea = "",
         maxArea = "",
     } = filters || {};
+
+    const activeListingLabel =
+        listingLabel ||
+        (listingType === "Sale" ? "Buy" : listingType === "Rent" ? "Rent" : "Any");
 
     const activeCount = countActiveFilters(filters);
 
@@ -171,11 +180,11 @@ export default function PropertyFilter({
                     <div className="flex bg-cream-deep/70 rounded-xl p-1 gap-1">
                         {LISTING_OPTIONS.map((opt) => (
                             <button
-                                key={opt.value || "any"}
+                                key={opt.label}
                                 type="button"
-                                onClick={() => patch({ listingType: opt.value })}
+                                onClick={() => patch({ listingType: opt.value, listingLabel: opt.label })}
                                 className={`flex-1 text-sm font-semibold rounded-lg py-2 transition-all ${
-                                    listingType === opt.value
+                                    activeListingLabel === opt.label
                                         ? "bg-white text-charcoal-deep shadow-sm"
                                         : "text-stone hover:text-charcoal-soft"
                                 }`}

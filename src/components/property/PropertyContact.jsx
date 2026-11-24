@@ -17,8 +17,10 @@ export default function PropertyContact({
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [consent, setConsent] = useState(false);
+    const [error, setError] = useState("");
     const [formData, setFormData] = useState({
         name: "",
+        email: "",
         phone: "",
         message: "",
     });
@@ -28,15 +30,21 @@ export default function PropertyContact({
     const handleChange = (e) => {
         const { name: field, value } = e.target;
         setFormData((prev) => ({ ...prev, [field]: value }));
+        if (error) setError("");
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!formData.name.trim() || !formData.phone.trim()) return;
-        if (!consent) return;
+        // Point 15 — name, email and phone are mandatory.
+        if (!formData.name.trim()) return setError("Name is required");
+        if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) return setError("A valid Email is required");
+        const digits = formData.phone.replace(/\D/g, "");
+        if (digits.length < 10 || digits.length > 15) return setError("A valid Phone number is required");
+        if (!consent) return setError("Please accept the authorisation to continue");
+        setError("");
         setSubmitting(true);
         try {
-            await onSubmit?.({ ...formData, consent });
+            await onSubmit?.({ ...formData, phone: digits, consent });
             setSubmitted(true);
         } catch {
             // error already surfaced by onSubmit (toast) — keep the form open
@@ -84,6 +92,15 @@ export default function PropertyContact({
                             className={inputCls}
                         />
                         <input
+                            type="email"
+                            name="email"
+                            value={formData.email}
+                            onChange={handleChange}
+                            placeholder="Email Address"
+                            required
+                            className={inputCls}
+                        />
+                        <input
                             type="tel"
                             name="phone"
                             value={formData.phone}
@@ -93,6 +110,9 @@ export default function PropertyContact({
                             required
                             className={inputCls}
                         />
+                        {error && (
+                            <p className="text-xs text-red-600 font-medium">{error}</p>
+                        )}
 
                         <label className="flex items-start gap-2.5 cursor-pointer select-none pt-0.5">
                             <input
@@ -103,15 +123,27 @@ export default function PropertyContact({
                                 className="mt-0.5 w-4 h-4 shrink-0 accent-[#1E4C8C] cursor-pointer"
                             />
                             <span className="text-[11px] text-stone leading-relaxed">
-                                I authorise Edge Mile Realty &amp; its representatives to
-                                contact me with updates and notifications via
-                                Email/SMS/WhatsApp/Call. This will override on DND/NDNC.{" "}
+                                <strong>I HAVE READ AND AGREE</strong> to the{" "}
                                 <a
-                                    href="/contact"
+                                    href="/terms-and-conditions"
+                                    target="_blank"
+                                    rel="noreferrer"
                                     className="underline text-charcoal-deep font-medium hover:text-gold-dark"
                                 >
-                                    Know More
-                                </a>
+                                    Terms &amp; Condition
+                                </a>{" "}
+                                and{" "}
+                                <a
+                                    href="/privacy-policy"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="underline text-charcoal-deep font-medium hover:text-gold-dark"
+                                >
+                                    Privacy Policy
+                                </a>{" "}
+                                and authorise Edge Realty &amp; its team to contact me with
+                                updates &amp; notification via Email/SMS/WhatsApp/Call. This will
+                                override on DND/NDNC.
                             </span>
                         </label>
 
@@ -127,11 +159,6 @@ export default function PropertyContact({
                             )}
                             {submitting ? "Sending..." : "Send Message"}
                         </button>
-
-                        <p className="text-[11px] text-stone text-center leading-relaxed">
-                            Your contact details stay private and are only shared
-                            with the listed agent.
-                        </p>
                     </form>
                 )}
             </div>

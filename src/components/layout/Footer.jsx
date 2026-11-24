@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin } from "lucide-react";
 import footerService from "../../services/footer.service";
+import leadService from "../../services/lead.service";
+import settingService from "../../services/setting.service";
 
 // Fallback content (matches DB seeds) — used until /footer loads or on API failure
 const DEFAULT_FOOTER = {
@@ -36,8 +38,25 @@ const socials = [
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [subError, setSubError] = useState("");
   const [footer, setFooter] = useState(DEFAULT_FOOTER);
+  const [newsHeading, setNewsHeading] = useState("Get A Discount");
   const currentYear = new Date().getFullYear();
+
+  // Point 17 — newsletter heading from admin site settings
+  useEffect(() => {
+    let alive = true;
+    settingService
+      .getPublic()
+      .then((res) => {
+        const data = res?.data?.data || res?.data || {};
+        if (alive && data.newsletter_heading) setNewsHeading(data.newsletter_heading);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Load footer content from admin panel (site settings + useful links)
   useEffect(() => {
@@ -59,17 +78,24 @@ export default function Footer() {
     };
   }, []);
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
+    setSubError("");
 
-    if (!email.trim() || !email.includes("@")) return;
+    const value = email.trim();
+    if (!value || !/^\S+@\S+\.\S+$/.test(value)) {
+      setSubError("Please enter a valid email address.");
+      return;
+    }
 
-    setSubscribed(true);
-    setEmail("");
-
-    setTimeout(() => {
-      setSubscribed(false);
-    }, 4000);
+    try {
+      await leadService.subscribeNewsletter(value, "footer");
+      setSubscribed(true);
+      setEmail("");
+      setTimeout(() => setSubscribed(false), 4000);
+    } catch (err) {
+      setSubError(err?.response?.data?.message || "Subscription failed. Please try again.");
+    }
   };
 
   return (
@@ -79,7 +105,7 @@ export default function Footer() {
         <div className="bg-[#EAF1FB] rounded-2xl p-6 sm:p-8 grid sm:grid-cols-[1fr_auto] gap-6 items-center">
           <div>
             <p className="font-display text-lg text-[#1E4C8C] font-medium">
-              Subscribe to Our Newsletter
+              {newsHeading}
             </p>
 
             <p className="text-slate-500 text-sm mt-1">
@@ -113,6 +139,9 @@ export default function Footer() {
           <p className="text-[#8BC53F] text-sm mt-3">
             Thanks for subscribing! Check your inbox soon.
           </p>
+        )}
+        {subError && (
+          <p className="text-[#F87171] text-sm mt-3">{subError}</p>
         )}
       </div>
 
@@ -210,12 +239,20 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Copyright */}
+      {/* Copyright + legal */}
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-5 lg:px-8 py-5 flex flex-col md:flex-row justify-center items-center gap-3">
           <p className="text-xs text-[#F7FAFC]/50">
             © {currentYear} Edge Mile Realty. All Rights Reserved.
           </p>
+          <div className="flex items-center gap-4 text-xs text-[#F7FAFC]/60">
+            <Link to="/terms-and-conditions" className="hover:text-[#8BC53F] transition">
+              Terms &amp; Condition
+            </Link>
+            <Link to="/privacy-policy" className="hover:text-[#8BC53F] transition">
+              Privacy Policy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

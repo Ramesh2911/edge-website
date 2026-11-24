@@ -13,6 +13,10 @@ const leadService = {
     deleteBuyerRequirement(id) {
         return api.delete(`/leads/requirements/${id}`);
     },
+    // Point 17 — newsletter subscribe (public, upsert). source: "footer" | "popup" | "website"
+    subscribeNewsletter(email, source = "website") {
+        return api.post("/leads/newsletter", { email, source });
+    },
 };
 
 export const createBuyerRequirement = (data) => api.post("/leads/requirements", data);
