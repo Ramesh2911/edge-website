@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import {
     Target,
     Eye,
@@ -805,7 +806,7 @@ export const OfficeGallery = () => {
                         className={`group relative overflow-hidden rounded-2xl ${gallerySpan(idx)}`}
                     >
                         <img
-                            src={src}
+                            src={resolveImageUrl(src)}
                             alt={label}
                             loading="lazy"
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
