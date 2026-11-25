@@ -53,35 +53,40 @@ const INTENT_REPLIES = [
     text: "I can help you with:\n• Searching properties (try: \"3 BHK in Mumbai\", \"Villa\", \"Plot\")\n• Listing your property\n• Contact & support info\n• General questions about EDGE MILE REALTY\n\nWhat would you like to know?",
     kind: "text",
   },
-  // Post / list
+  // Post / list — support phrase, wins even when "property" is in the message
   {
-    words: ["post", "sell", "list my", "list a", "rent out", "how to list", "add property", "upload property"],
+    words: ["post", "sell", "list my", "list a", "rent out", "how to list", "add property", "upload property", "list property", "list my property", "how do i list", "how can i list"],
     text: "To list your property, login and visit the 'Add Property' page. Fill in the details, upload photos, and submit — our team will review it before it goes live. It's quick and easy!",
     kind: "text",
+    support: true,
   },
   // Contact
   {
     words: ["contact", "phone", "email", "call", "support", "number", "whatsapp"],
     text: "You can reach us at support@edgemilerealty.com or call us at +91-XXXXX-XXXXX. You can also use the Contact page on this site for a quick callback.",
     kind: "text",
+    support: true,
   },
-  // Location / office
+  // Location / office — support phrase, wins over "office/location" property words
   {
-    words: ["where is your office", "office address", "your location", "office location"],
+    words: ["where is your office", "office address", "your location", "office location", "where are you", "your office"],
     text: "We are based in India and serve properties across major cities. For our office address, please check the Contact page.",
     kind: "text",
+    support: true,
   },
   // Price / budget questions (generic — not a property search)
   {
     words: ["what is your commission", "commission", "fees", "charges", "brokerage", "zero brokerage"],
     text: "EDGE MILE REALTY offers zero-brokerage on listings for owners. For buyers, any applicable service charges are always shared transparently before you proceed.",
     kind: "text",
+    support: true,
   },
   // About company
   {
     words: ["about you", "about edge", "about company", "who is edge", "what is edge"],
     text: "EDGE MILE REALTY is a premium real estate platform for verified residential and commercial properties — focused on zero-brokerage listings and a smooth buy/rent experience.",
     kind: "text",
+    support: true,
   },
   // Jokes / fun
   {
@@ -93,6 +98,9 @@ const INTENT_REPLIES = [
 
 const GREETING =
   "Hello! Welcome to EDGE MILE REALTY. Ask me anything about properties, or tap a category below to explore.";
+
+const NO_MATCH =
+  "I couldn't find any properties matching that search 🤔\n\nTry different words — like \"3 BHK\", \"Villa\", \"Plot\", or a city name. You can also tap a category below.";
 
 const FALLBACK_HELP =
   "Hmm, I didn't quite catch that 🤔\n\nYou can ask me things like:\n• \"2 BHK in Mumbai\"\n• \"Villa for rent\"\n• \"How do I list a property?\"\n• \"Contact support\"";
@@ -176,26 +184,25 @@ export default function ChatWidget() {
     setMessages((prev) => [...prev, { id: Date.now() + Math.random(), ...msg }]);
 
   // ----------------------------------------------------------
-  // Core reply flow:
-  //   greeting/conversation → plain text
-  //   property query        → DB search (+ cards only if hits)
-  //   otherwise             → helpful text (no forced property dump)
+  // Core reply flow (chat system):
+  //   1) greeting / support intent  → plain text (wins even if property words present)
+  //   2) property query             → DB search → cards | no-match message
+  //   3) anything else              → helpful text (no property dump)
   // ----------------------------------------------------------
   const respond = async (text) => {
     setTyping(true);
     try {
       const trimmed = text.trim();
-
-      // 1) Conversational intents — always plain text, never property search
       const intent = matchesIntent(trimmed);
       const looksLikeProperty = isPropertyQuery(trimmed);
 
-      if (intent && !looksLikeProperty) {
+      // 1) Greetings & support phrases always win — "Hii" → Hello, "how to list…" → help
+      if (intent && (intent.support || !looksLikeProperty)) {
         pushMessage({ sender: "bot", text: intent.text });
         return;
       }
 
-      // 2) Property-related query → search the database
+      // 2) Property-related query → search the system
       if (looksLikeProperty) {
         let results = [];
         try {
@@ -223,16 +230,19 @@ export default function ChatWidget() {
 
         // Token fallback — multi-word queries that miss SQL LIKE
         if (results.length === 0) {
-          const tokens = trimmed.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+          const tokens = trimmed
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((t) => t.length > 2);
           if (tokens.length) {
             try {
               const listRes = await propertyService.propertyList({ limit: 50 });
               const all = unwrap(listRes);
               results = all.filter((p) => {
-                const text = [p.property_title, p.description, p.city, p.address, p.state, p.property_type]
+                const haystack = [p.property_title, p.description, p.city, p.address, p.state, p.property_type]
                   .map((v) => String(v || "").toLowerCase())
                   .join(" ");
-                return tokens.every((t) => text.includes(t));
+                return tokens.every((t) => haystack.includes(t));
               });
             } catch {
               results = [];
@@ -253,39 +263,15 @@ export default function ChatWidget() {
           return;
         }
 
-        // Property query but no hits — offer latest as a suggestion
-        let latest = [];
-        try {
-          const res = await propertyService.getLatestProperties();
-          latest = unwrap(res).slice(0, 3);
-        } catch {
-          latest = [];
-        }
-        pushMessage({
-          sender: "bot",
-          text: `I couldn't find exact matches for "${trimmed}". Here are some recent listings you might like:`,
-          ...(latest.length > 0 && {
-            kind: "properties",
-            properties: latest,
-          }),
-        });
+        // Matched nothing in the system — clear no-match message (no random dump)
+        pushMessage({ sender: "bot", text: NO_MATCH });
         return;
       }
 
-      // 3) Non-property question with no intent match — plain helpful text
-      //    (do NOT dump unrelated properties)
-      const followUp = intent?.text;
-      pushMessage({
-        sender: "bot",
-        text:
-          followUp ||
-          FALLBACK_HELP,
-      });
+      // 3) Non-property, no intent match — plain helpful text
+      pushMessage({ sender: "bot", text: intent?.text || FALLBACK_HELP });
     } catch {
-      pushMessage({
-        sender: "bot",
-        text: FALLBACK_HELP,
-      });
+      pushMessage({ sender: "bot", text: FALLBACK_HELP });
     } finally {
       setTyping(false);
     }
