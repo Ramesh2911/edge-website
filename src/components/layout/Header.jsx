@@ -11,7 +11,6 @@ import {
   Building2,
   LogOut,
   Bell,
-  MapPin,
 } from "lucide-react";
 import { navLinks } from "../../data/staticData";
 import { getMenusForRole } from "../../data/roleMenus";
@@ -55,9 +54,6 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [openService, setOpenService] = useState(false);
   const [openAccount, setOpenAccount] = useState(false);
-  const [location, setLocation] = useState(
-    () => localStorage.getItem("er_location") || "All India"
-  );
   const [notifs, setNotifs] = useState([]);
   const [unread, setUnread] = useState(0);
   const [openBell, setOpenBell] = useState(false);
@@ -111,15 +107,6 @@ export default function Header() {
     if (n.reference_id && (refType === "property" || refType.includes("propert"))) {
       navigate(`/properties/details/${n.reference_id}`);
     }
-  };
-
-  const pickLocation = () => {
-    const cities = ["All India", "Kolkata", "Mumbai", "Delhi", "Bengaluru", "Hyderabad", "Chennai", "Pune", "Ahmedabad"];
-    const current = location;
-    const idx = cities.indexOf(current);
-    const next = cities[(idx + 1) % cities.length];
-    setLocation(next);
-    localStorage.setItem("er_location", next);
   };
 
   const role = (user?.role_name || "").toLowerCase();
@@ -301,31 +288,27 @@ export default function Header() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-4">
-          <button
-            type="button"
-            onClick={pickLocation}
-            title="Change location"
-            className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#6FA82C] transition-colors"
-          >
-            <MapPin size={14} className="text-[#1E4C8C]" />
-            {location}
-          </button>
-          {user && (
-            <div className="relative" ref={bellRef}>
-              <button
-                type="button"
-                onClick={() => setOpenBell((v) => !v)}
-                aria-label="Notifications"
-                className="relative p-2 rounded-full text-[#1E4C8C] hover:bg-[#EAF0F8] transition-colors"
-              >
-                <Bell size={18} />
-                {unread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                    {unread > 9 ? "9+" : unread}
-                  </span>
-                )}
-              </button>
-              {openBell && (
+          <div className="relative" ref={bellRef}>
+            <button
+              type="button"
+              onClick={() => {
+                if (!user) {
+                  navigate("/login");
+                  return;
+                }
+                setOpenBell((v) => !v);
+              }}
+              aria-label="Notifications"
+              className="relative p-2 rounded-full text-[#1E4C8C] hover:bg-[#EAF0F8] transition-colors"
+            >
+              <Bell size={18} />
+              {user && unread > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </button>
+            {user && openBell && (
                 <div className="absolute right-0 top-full pt-2 z-50">
                   <div className="bg-white rounded-xl border border-[#1E4C8C]/10 shadow-lift w-[320px] max-h-[380px] overflow-hidden">
                     <div className="px-4 py-3 border-b border-[#1E4C8C]/10 flex items-center justify-between">
@@ -367,7 +350,6 @@ export default function Header() {
                 </div>
               )}
             </div>
-          )}
           <Link
             to="/add-property"
             className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
@@ -507,14 +489,6 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={pickLocation}
-              className="flex items-center gap-1 text-xs font-semibold text-slate-600"
-            >
-              <MapPin size={13} className="text-[#1E4C8C]" />
-              {location}
-            </button>
             <Link
               to="/add-property"
               onClick={() => setOpen(false)}
