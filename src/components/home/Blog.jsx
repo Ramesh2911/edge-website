@@ -66,7 +66,7 @@ export default function Blog() {
           <Link
             key={post.id}
             to={`/blog/${post.slug || slugify(post.title)}`}
-            className="group block bg-white rounded-2xl border border-[#1E4C8C]/10 p-3 hover:shadow-lift hover:-translate-y-1 transition-all"
+            className="group flex flex-col h-full bg-white rounded-2xl border border-[#1E4C8C]/10 p-3 hover:shadow-lift hover:-translate-y-1 transition-all"
           >
             <div className={`h-40 rounded-xl bg-gradient-to-br ${post.gradient} relative overflow-hidden`}>
               <img
@@ -86,8 +86,8 @@ export default function Blog() {
             <h3 className="font-display text-base text-[#1E4C8C] font-medium mt-1.5 leading-snug group-hover:text-[#6FA82C] transition-colors">
               {post.title}
             </h3>
-            <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">{post.excerpt}</p>
-            <span className="inline-flex items-center gap-1 text-[#1E4C8C] text-xs font-semibold mt-3">
+            <p className="text-slate-500 text-xs mt-1.5 leading-relaxed line-clamp-3 flex-1">{post.excerpt}</p>
+            <span className="inline-flex items-center gap-1 text-[#1E4C8C] text-xs font-semibold mt-3 self-start">
               Read More <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
           </Link>
