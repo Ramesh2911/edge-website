@@ -244,7 +244,7 @@ export default function PropertyDetails() {
         try {
             await propertyService.interestedProperty(property.id, {
                 name: formData.name,
-                email: formData.email,
+                email: formData.email?.trim() || "",
                 phone: formData.phone,
                 message:
                     formData.message?.trim() ||
