@@ -27,6 +27,9 @@ import SEO from "../../components/Contact/SEO";
 import propertyService from "../../services/property.service";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import { compressImages } from "../../utils/compressImage";
+import { useAuth } from "../../context/AuthContext";
+
+const ADMIN_ROLE_IDS = [1, 2, 3];
 
 const FURNISHING_OPTIONS = ["Unfurnished", "Semi Furnished", "Fully Furnished"];
 const OWNERSHIP_OPTIONS = ["Freehold", "Leasehold", "Co-operative Society"];
@@ -67,6 +70,8 @@ const selectCls = inputCls(false);
 export default function EditProperty() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isAdmin = ADMIN_ROLE_IDS.includes(Number(user?.role_id));
     const [isPageLoading, setIsPageLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [dynamicCategories, setDynamicCategories] = useState([]);
@@ -112,6 +117,13 @@ export default function EditProperty() {
                 const { data } = await propertyService.getPropertyById(id);
                 const listing = data?.data;
                 if (!listing) throw new Error("Listing not found.");
+
+                // Strict lock: non-admin cannot open an Approved listing for edit.
+                if (!isAdmin && listing.property_status === "Approved") {
+                    toast.error("Approved listings can only be edited by admin");
+                    navigate("/my-properties");
+                    return;
+                }
 
                 const amenityIds = Array.isArray(listing.amenity_ids)
                     ? listing.amenity_ids.map((x) => String(x))
@@ -164,7 +176,7 @@ export default function EditProperty() {
             }
         };
         loadPage();
-    }, [id, reset, navigate]);
+    }, [id, reset, navigate, isAdmin]);
 
     const handleNewFiles = (e) => {
         const files = Array.from(e.target.files || []);

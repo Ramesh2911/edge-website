@@ -25,6 +25,7 @@ import toast, { Toaster } from "react-hot-toast";
 import SEO from "../../components/Contact/SEO";
 import propertyService from "../../services/property.service";
 import { compressImages } from "../../utils/compressImage";
+import { useAuth } from "../../context/AuthContext";
 import {
     COUNTRY_OPTIONS,
     INDIA_STATES,
@@ -35,6 +36,8 @@ import {
 const FURNISHING_OPTIONS = ["Unfurnished", "Semi Furnished", "Fully Furnished"];
 const OWNERSHIP_OPTIONS = ["Freehold", "Leasehold", "Co-operative Society"];
 const CONSTRUCTION_OPTIONS = ["Ready to Move", "Under Construction", "New Launch"];
+const POSTER_TYPE_OPTIONS = ["Owner", "Broker", "Developer"];
+const ROLE_POSTER = { 4: "Owner", 5: "Broker", 6: "Developer" };
 
 const SectionHeader = ({ icon: Icon, title, subtitle, step }) => (
     <div className="flex items-start gap-4 pb-5 border-b border-slate-100 mb-6">
@@ -83,6 +86,8 @@ export default function AddProperty() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [created, setCreated] = useState(false);
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const defaultPosterType = ROLE_POSTER[Number(user?.role_id)] || "Owner";
     const [dynamicCategories, setDynamicCategories] = useState([]);
     const [dynamicAmenities, setDynamicAmenities] = useState([]);
     const [isLoadingLookups, setIsLoadingLookups] = useState(true);
@@ -106,6 +111,7 @@ export default function AddProperty() {
     } = useForm({
         defaultValues: {
             category_id: "",
+            poster_type: defaultPosterType,
             property_title: "",
             property_for: "Sale",
             property_type: "Residential",
@@ -129,6 +135,13 @@ export default function AddProperty() {
             amenities: [],
         },
     });
+
+    // Auth hydrates async from localStorage — sync poster default once user is known.
+    useEffect(() => {
+        if (user && !getValues("poster_type")) {
+            setValue("poster_type", ROLE_POSTER[Number(user.role_id)] || "Owner");
+        }
+    }, [user, getValues, setValue]);
 
     const propertyType = watch("property_type");
     const selectedState = watch("state");
@@ -261,6 +274,7 @@ export default function AddProperty() {
         try {
             const fd = new FormData();
             fd.append("category_id", String(parseInt(data.category_id, 10)));
+            fd.append("poster_type", data.poster_type || defaultPosterType);
             fd.append("property_title", data.property_title);
             fd.append("property_for", data.property_for);
             fd.append("property_type", data.property_type);
@@ -371,6 +385,16 @@ export default function AddProperty() {
                                         {dynamicCategories.map((cat) => (
                                             <option key={cat.id} value={cat.id}>
                                                 {cat.category_name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Field>
+
+                                <Field label="Posted As">
+                                    <select {...register("poster_type")} className={selectCls}>
+                                        {POSTER_TYPE_OPTIONS.map((t) => (
+                                            <option key={t} value={t}>
+                                                {t}
                                             </option>
                                         ))}
                                     </select>

@@ -65,7 +65,7 @@ const toCard = (r) => ({
     parking: r.parking ?? null,
     featured: r.featured === 1 || r.featured === true,
     verified: r.property_status === 'Approved',
-    postedBy: { role: 'Owner', name: '' },
+    postedBy: { role: r.poster_type || 'Owner', name: r.poster_name || '' },
 });
 
 // URL searchParams → filter object (source of truth = URL).
