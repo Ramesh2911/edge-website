@@ -35,16 +35,17 @@ export default function PropertyContact({
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        // Point 15 — name, email and phone are mandatory.
+        // Point 15 — only name and phone mandatory; email optional (validated when filled).
         if (!formData.name.trim()) return setError("Name is required");
-        if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) return setError("A valid Email is required");
         const digits = formData.phone.replace(/\D/g, "");
         if (digits.length < 10 || digits.length > 15) return setError("A valid Phone number is required");
+        const trimmedEmail = formData.email.trim();
+        if (trimmedEmail && !/^\S+@\S+\.\S+$/.test(trimmedEmail)) return setError("Email is invalid");
         if (!consent) return setError("Please accept the authorisation to continue");
         setError("");
         setSubmitting(true);
         try {
-            await onSubmit?.({ ...formData, phone: digits, consent });
+            await onSubmit?.({ ...formData, email: trimmedEmail, phone: digits, consent });
             setSubmitted(true);
         } catch {
             // error already surfaced by onSubmit (toast) — keep the form open
@@ -96,8 +97,7 @@ export default function PropertyContact({
                             name="email"
                             value={formData.email}
                             onChange={handleChange}
-                            placeholder="Email Address"
-                            required
+                            placeholder="Email Address (optional)"
                             className={inputCls}
                         />
                         <input
