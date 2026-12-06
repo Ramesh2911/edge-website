@@ -27,6 +27,9 @@ import SEO from "../../components/Contact/SEO";
 import propertyService from "../../services/property.service";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import { formatPrice } from "../../utils/formatPrice";
+import { useAuth } from "../../context/AuthContext";
+
+const ADMIN_ROLE_IDS = [1, 2, 3];
 
 const PLACEHOLDER =
     "data:image/svg+xml," +
@@ -74,6 +77,8 @@ const formatDate = (d) => {
 
 export default function MyProperties() {
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isAdmin = ADMIN_ROLE_IDS.includes(Number(user?.role_id));
     const [properties, setProperties] = useState([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState("grid");
@@ -207,6 +212,8 @@ export default function MyProperties() {
 
     const renderActions = (prop, compact = false) => {
         const meta = statusMeta(prop.property_status);
+        // Strict lock: Approved listings are admin-edit only.
+        const canEdit = isAdmin || prop.property_status !== "Approved";
         return (
             <div className={`flex items-center ${compact ? "gap-1" : "gap-1.5"}`}>
                 <button
@@ -220,8 +227,13 @@ export default function MyProperties() {
                 <button
                     type="button"
                     onClick={() => navigate(`/edit-property/${prop.id}`)}
-                    title="Edit"
-                    className="p-2 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-all"
+                    title={canEdit ? "Edit" : "Approved listings can only be edited by admin"}
+                    disabled={!canEdit}
+                    className={`p-2 rounded-lg transition-all ${
+                        canEdit
+                            ? "text-slate-500 hover:text-amber-600 hover:bg-amber-50"
+                            : "text-slate-300 cursor-not-allowed"
+                    }`}
                 >
                     <Pencil size={16} />
                 </button>
