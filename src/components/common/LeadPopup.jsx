@@ -1,27 +1,35 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import leadService, { createBuyerRequirement } from "../../services/lead.service";
 import settingService from "../../services/setting.service";
 
 export default function LeadPopup() {
+  const STAGE1_HEADING = "Find your dream Property";
+  const STAGE1_MS = 2000;
+
   const [visible, setVisible] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [heading, setHeading] = useState("Subscribe to our Newsletter");
+  const [heading, setHeading] = useState(STAGE1_HEADING);
+  const [newsletterHeading, setNewsletterHeading] = useState("Subscribe to our Newsletter");
+  const newsletterHeadingRef = useRef(newsletterHeading);
+  useEffect(() => {
+    newsletterHeadingRef.current = newsletterHeading;
+  }, [newsletterHeading]);
   const [form, setForm] = useState({
     name: "",
     phone: "",
     email: "",
   });
 
-  // Point 17 — heading comes from admin site settings
+  // Point 17 — stage-2 heading from admin site settings
   useEffect(() => {
     let alive = true;
     settingService
       .getPublic()
       .then((res) => {
         const data = res?.data?.data || res?.data || {};
-        if (alive && data.popup_heading) setHeading(data.popup_heading);
+        if (alive && data.popup_heading) setNewsletterHeading(data.popup_heading);
       })
       .catch(() => {});
     return () => {
@@ -29,12 +37,16 @@ export default function LeadPopup() {
     };
   }, []);
 
+  // Point 18 — show immediately; stage-1 → stage-2 heading swap
   useEffect(() => {
     const shown = sessionStorage.getItem("lead_popup_shown");
-    if (!shown) {
-      const timer = setTimeout(() => setVisible(true), 3000);
-      return () => clearTimeout(timer);
-    }
+    if (shown) return;
+    setVisible(true);
+    const swap = setTimeout(() => {
+      setHeading((h) => (h === STAGE1_HEADING ? newsletterHeadingRef.current : h));
+    }, STAGE1_MS);
+    return () => clearTimeout(swap);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleChange = (e) => {
