@@ -7,10 +7,51 @@ import {
 import toast, { Toaster } from 'react-hot-toast';
 import SEO from '../../components/Contact/SEO';
 import leadService from '../../services/lead.service';
+import { useAuth } from '../../context/AuthContext';
 
 const AMENITIES_PRESETS = ['Pool', 'Gym', 'Garage', '24/7 Security', 'Elevator', 'Private Garden', 'EV Charger'];
 
+const toServerPayload = (d) => ({
+    name: (d.name || '').trim(),
+    phone: (d.phone || '').trim(),
+    email: (d.email || '').trim() || null,
+    title: d.title,
+    purpose: d.purpose === 'rent' ? 'Rent' : 'Buy',
+    property_type: d.type || null,
+    min_budget: d.minBudget || null,
+    max_budget: d.maxBudget || null,
+    city: d.city || null,
+    beds: d.beds || null,
+    baths: d.baths || null,
+    min_area: d.minArea || null,
+    max_area: d.maxArea || null,
+    amenities: Array.isArray(d.amenities) ? d.amenities.join(', ') : (d.amenities || null),
+    notes: d.notes || null,
+    status: d.status === 'Fulfilled' ? 'Converted' : d.status === 'Closed' ? 'Lost' : 'New',
+});
+
+const fromServerRow = (r) => ({
+    ...r,
+    type: r.property_type || r.type || '',
+    minBudget: Number(r.min_budget ?? r.minBudget) || 0,
+    maxBudget: Number(r.max_budget ?? r.maxBudget) || 0,
+    minArea: Number(r.min_area ?? r.minArea) || 0,
+    maxArea: Number(r.max_area ?? r.maxArea) || 0,
+    purpose: String(r.purpose || 'Buy').toLowerCase() === 'rent' ? 'rent' : 'buy',
+    amenities: typeof r.amenities === 'string'
+        ? (r.amenities ? r.amenities.split(',').map((s) => s.trim()).filter(Boolean) : [])
+        : (Array.isArray(r.amenities) ? r.amenities : []),
+    status: r.status === 'Converted' ? 'Fulfilled' : r.status === 'Lost' ? 'Closed' : r.status === 'New' || r.status === 'Contacted' ? 'Open' : (r.status || 'Open'),
+});
+
+const statsFrom = (list) => ({
+    total: list.length,
+    open: list.filter((r) => r.status === 'Open').length,
+    fulfilled: list.filter((r) => r.status === 'Fulfilled').length,
+});
+
 export default function BuyerRequirement() {
+    const { user } = useAuth();
     const [requirements, setRequirements] = useState([]);
     const [stats, setStats] = useState({ total: 0, open: 0, fulfilled: 0 });
     const [loading, setLoading] = useState(true);
@@ -23,11 +64,20 @@ export default function BuyerRequirement() {
 
     const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm({
         defaultValues: {
+            name: user?.full_name || '', phone: user?.mobile || '', email: user?.email || '',
             title: '', purpose: 'buy', type: 'house', minBudget: '', maxBudget: '',
             city: '', beds: '1', baths: '1', minArea: '', maxArea: '', amenities: [],
             notes: '', status: 'Open'
         }
     });
+
+    useEffect(() => {
+        if (user) {
+            setValue('name', user.full_name || '');
+            setValue('phone', user.mobile || '');
+            setValue('email', user.email || '');
+        }
+    }, [user, setValue]);
 
     useEffect(() => {
         fetchRequirements();
@@ -37,15 +87,14 @@ export default function BuyerRequirement() {
         setLoading(true);
         try {
             const { data } = await leadService.getBuyerRequirements();
-            setRequirements(data.requirements || []);
-            setStats(data.stats || { total: 0, open: 0, fulfilled: 0 });
-        } catch (err) {
-            // High-fidelity fallback mock array configuration for seamless dashboard simulation
-            setRequirements([
-                { id: 'req1', title: 'Luxury Penthouse Acquisition', purpose: 'buy', type: 'apartment', minBudget: 1500000, maxBudget: 2500000, city: 'New York', beds: '3', baths: '3', minArea: 2000, maxArea: 3500, amenities: ['Pool', '24/7 Security'], status: 'Open' },
-                { id: 'req2', title: 'Suburban Family Villa Lease', purpose: 'rent', type: 'house', minBudget: 4000, maxBudget: 6000, city: 'Austin', beds: '4', baths: '3.5', minArea: 3000, maxArea: 4500, amenities: ['Garage', 'Private Garden'], status: 'Fulfilled' }
-            ]);
-            setStats({ total: 2, open: 1, fulfilled: 1 });
+            const payload = data?.data ?? data;
+            const rows = Array.isArray(payload) ? payload : (payload?.requirements || []);
+            const list = rows.map(fromServerRow);
+            setRequirements(list);
+            setStats(statsFrom(list));
+        } catch {
+            setRequirements([]);
+            setStats({ total: 0, open: 0, fulfilled: 0 });
         } finally {
             setLoading(false);
         }
@@ -55,6 +104,7 @@ export default function BuyerRequirement() {
         setEditingId(null);
         setModalSuccess(false);
         reset({
+            name: user?.full_name || '', phone: user?.mobile || '', email: user?.email || '',
             title: '', purpose: 'buy', type: 'house', minBudget: '', maxBudget: '',
             city: '', beds: '1', baths: '1', minArea: '', maxArea: '', amenities: [],
             notes: '', status: 'Open'
@@ -64,17 +114,39 @@ export default function BuyerRequirement() {
 
     const handleOpenEditModal = (req) => {
         setEditingId(req.id);
-        reset(req);
+        reset({
+            name: req.name || user?.full_name || '',
+            phone: req.phone || user?.mobile || '',
+            email: req.email || user?.email || '',
+            title: req.title || '',
+            purpose: req.purpose || 'buy',
+            type: req.type || 'house',
+            minBudget: req.minBudget || '',
+            maxBudget: req.maxBudget || '',
+            city: req.city || '',
+            beds: req.beds || '1',
+            baths: req.baths || '1',
+            minArea: req.minArea || '',
+            maxArea: req.maxArea || '',
+            amenities: req.amenities || [],
+            notes: req.notes || '',
+            status: req.status || 'Open',
+        });
         setIsModalOpen(true);
     };
 
     const onSubmitPipeline = async (data) => {
+        if (!String(data.name || '').trim() || !String(data.phone || '').trim()) {
+            toast.error('Name and phone are required.');
+            return;
+        }
         setIsSubmitting(true);
         try {
+            const payload = toServerPayload(data);
             if (editingId) {
-                await leadService.updateBuyerRequirement(editingId, data);
+                await leadService.updateBuyerRequirement(editingId, payload);
             } else {
-                await leadService.createBuyerRequirement(data);
+                await leadService.createBuyerRequirement(payload);
             }
 
             toast.success(editingId ? 'Requirement criteria updated.' : 'New blueprint requirement deployed live!');
@@ -219,6 +291,23 @@ export default function BuyerRequirement() {
                             </div>
                         ) : (
                         <form onSubmit={handleSubmit(onSubmitPipeline)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Full Name *</label>
+                                    <input type="text" {...register('name', { required: 'Name is required' })} placeholder="Your full name" className="w-full text-sm p-3 bg-slate-50 dark:bg-slate-900 dark:text-white border dark:border-slate-700 rounded-xl outline-none" />
+                                    {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Phone *</label>
+                                    <input type="tel" {...register('phone', { required: 'Phone is required' })} placeholder="10-digit mobile" className="w-full text-sm p-3 bg-slate-50 dark:bg-slate-900 dark:text-white border dark:border-slate-700 rounded-xl outline-none" />
+                                    {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone.message}</p>}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Email (optional)</label>
+                                <input type="email" {...register('email')} placeholder="you@example.com" className="w-full text-sm p-3 bg-slate-50 dark:bg-slate-900 dark:text-white border dark:border-slate-700 rounded-xl outline-none" />
+                            </div>
+
                             <div>
                                 <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Requirement Title Name *</label>
                                 <input type="text" {...register('title', { required: 'Title reference is required' })} placeholder="e.g. Sourcing Manhattan Penthouse Office" className="w-full text-sm p-3 bg-slate-50 dark:bg-slate-900 dark:text-white border dark:border-slate-700 rounded-xl outline-none" />
