@@ -79,15 +79,20 @@ export default function Dashboard() {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const [analyticsRes, propsRes] = await Promise.allSettled([
-                dashboardService.getAnalytics(user.role),
+            const [statsRes, propsRes, leadsRes] = await Promise.allSettled([
+                dashboardService.getAnalytics(),
                 propertyService.getMyProperties(),
+                dashboardService.getRecentLeads(),
             ]);
 
-            if (analyticsRes.status === "fulfilled") {
-                const d = analyticsRes.value?.data;
-                setStats(d?.stats || d || null);
-                setRecentLeads(d?.recentLeads || d?.leads || []);
+            if (statsRes.status === "fulfilled") {
+                const d = statsRes.value?.data?.data || statsRes.value?.data;
+                setStats(d && typeof d === "object" ? d : null);
+            }
+
+            if (leadsRes.status === "fulfilled") {
+                const list = leadsRes.value?.data?.data || leadsRes.value?.data || [];
+                setRecentLeads(Array.isArray(list) ? list.slice(0, 5) : []);
             }
 
             if (propsRes.status === "fulfilled") {
@@ -103,7 +108,7 @@ export default function Dashboard() {
         } finally {
             setLoading(false);
         }
-    }, [user.role]);
+    }, []);
 
     useEffect(() => {
         fetchData();

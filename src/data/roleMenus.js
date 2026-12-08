@@ -34,18 +34,21 @@ export const ROLE_MENUS = {
         ADD_PROPERTY,
         MY_PROPERTIES,
         WISHLIST,
+        INQUIRIES,
         PROFILE,
     ],
     broker: [
         ADD_PROPERTY,
         MY_PROPERTIES,
         WISHLIST,
+        INQUIRIES,
         PROFILE,
     ],
     developer: [
         ADD_PROPERTY,
         MY_PROPERTIES,
         WISHLIST,
+        INQUIRIES,
         PROFILE,
     ],
 };
