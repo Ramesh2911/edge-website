@@ -105,6 +105,7 @@ export default function PropertyFilter({
         location = "",
         listingType = "",
         listingLabel = "",
+        intent = "",
         propertyTypes = [],
         bedrooms = [],
         minPrice = "",
@@ -114,6 +115,7 @@ export default function PropertyFilter({
     } = filters || {};
 
     const activeListingLabel =
+        intent ||
         listingLabel ||
         (listingType === "Sale" ? "Buy" : listingType === "Rent" ? "Rent" : "Any");
 
@@ -182,7 +184,13 @@ export default function PropertyFilter({
                             <button
                                 key={opt.label}
                                 type="button"
-                                onClick={() => patch({ listingType: opt.value, listingLabel: opt.label })}
+                                onClick={() =>
+                                    patch({
+                                        listingType: opt.value,
+                                        listingLabel: opt.label,
+                                        intent: opt.label === "Any" ? "" : opt.label,
+                                    })
+                                }
                                 className={`flex-1 text-sm font-semibold rounded-lg py-2 transition-all ${
                                     activeListingLabel === opt.label
                                         ? "bg-white text-charcoal-deep shadow-sm"
