@@ -40,7 +40,7 @@ export default function Footer() {
   const [subscribed, setSubscribed] = useState(false);
   const [subError, setSubError] = useState("");
   const [footer, setFooter] = useState(DEFAULT_FOOTER);
-  const [newsHeading, setNewsHeading] = useState("Get A Discount");
+  const [newsHeading, setNewsHeading] = useState("Subscribe to our Newsletter");
   const currentYear = new Date().getFullYear();
 
   // Point 17 — newsletter heading from admin site settings
