@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Heart, BedDouble, Ruler, CalendarCheck, Loader2, BadgeCheck } from "lucide-react";
+import { Heart, BedDouble, Ruler, CalendarCheck, Loader2, BadgeCheck } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import propertyService from '../../services/property.service';
 import { useWishlist } from '../../context/WishlistContext';
@@ -25,7 +25,6 @@ export default function FeaturedProperties() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { isWishlisted, toggle } = useWishlist();
-  const trackRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -72,32 +71,8 @@ export default function FeaturedProperties() {
         return mappedName.toLowerCase() === filter.toLowerCase();
       });
 
-  const scroll = (dir) => {
-    if (!trackRef.current) return;
-    trackRef.current.scrollBy({ left: dir * 280, behavior: "smooth" });
-  };
-
-  // Note 19 — auto-scroll cards (pause on hover / reduced-motion)
-  const autoPausedRef = useRef(false);
-  const listKey = list.map((p) => p.id).join(",");
-
-  useEffect(() => {
-    if (loading || list.length < 2) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-    const id = setInterval(() => {
-      const el = trackRef.current;
-      if (!el || autoPausedRef.current) return;
-      const max = el.scrollWidth - el.clientWidth;
-      if (max <= 4) return;
-      if (el.scrollLeft >= max - 8) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        el.scrollBy({ left: 280, behavior: "smooth" });
-      }
-    }, 3000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, listKey]);
+  // WhyChooseUs-style continuous marquee — list doubled for seamless loop
+  const marqueeItems = list.length > 0 ? [...list, ...list] : [];
 
   return (
     <section className="max-w-7xl mx-auto px-5 lg:px-8 pt-4 sm:pt-6 pb-6 sm:pb-8">
@@ -148,33 +123,9 @@ export default function FeaturedProperties() {
           No featured properties yet. Check back soon.
         </p>
       ) : (
-        <div className="relative mt-7">
-          <button
-            onClick={() => scroll(-1)}
-            className="absolute -left-1 sm:-left-3 top-[72px] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#1E4C8C]/10 text-[#1E4C8C] flex items-center justify-center shadow-card transition-colors"
-            aria-label="Scroll left"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <button
-            onClick={() => scroll(1)}
-            className="absolute -right-1 sm:-right-3 top-[72px] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#1E4C8C]/10 text-[#1E4C8C] flex items-center justify-center shadow-card transition-colors"
-            aria-label="Scroll right"
-          >
-            <ChevronRight size={20} />
-          </button>
-
-          <div
-            ref={trackRef}
-            className="flex gap-5 overflow-x-auto no-scrollbar scroll-px-5 pb-2"
-            onMouseEnter={() => {
-              autoPausedRef.current = true;
-            }}
-            onMouseLeave={() => {
-              autoPausedRef.current = false;
-            }}
-          >
-          {list.map((p) => {
+        <div className="mt-7 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+          <div className="partner-marquee flex w-max py-2">
+          {marqueeItems.map((p, idx) => {
             const title = p.property_title || p.title || "Untitled Property";
             const location = p.city ? `${p.city}, ${p.state || ""}` : p.address || "Location N/A";
             const rawPrice = parseFloat(p.price || 0);
@@ -189,9 +140,13 @@ export default function FeaturedProperties() {
 
             return (
               <div
-                key={p.id}
+                key={`${p.id}-${idx}`}
+                className="mr-5 flex"
+                aria-hidden={idx >= list.length}
+              >
+              <div
                 role="link"
-                tabIndex={0}
+                tabIndex={idx < list.length ? 0 : -1}
                 onClick={() => navigate(detailsPath)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -274,6 +229,7 @@ export default function FeaturedProperties() {
                     View Details
                   </span>
                 </div>
+              </div>
               </div>
             );
           })}
