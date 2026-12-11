@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import Input from "../common/Input";
 import Button from "../common/Button";
+import profileService from "../../services/profile.service";
 
 export default function EditProfileForm({
 
@@ -11,7 +12,9 @@ export default function EditProfileForm({
 
     loading = false,
 
-    onCancel
+    onCancel,
+
+    onPhotoRemoved
 
 }) {
 
@@ -42,6 +45,8 @@ export default function EditProfileForm({
     const [preview, setPreview] = useState("");
 
     const [formError, setFormError] = useState("");
+
+    const [removing, setRemoving] = useState(false);
 
     useEffect(() => {
 
@@ -108,6 +113,51 @@ export default function EditProfileForm({
         setPreview(URL.createObjectURL(file));
 
     };
+
+    const handleRemovePhoto = async () => {
+
+        const hasServerPhoto = !!user?.profile_image;
+
+        const hasNewFile = !!formData.profile_image;
+
+        if (!hasServerPhoto && !hasNewFile && !preview) return;
+
+        if (!window.confirm("Remove profile photo?")) return;
+
+        if (hasServerPhoto) {
+
+            setRemoving(true);
+
+            try {
+
+                await profileService.removePhoto();
+
+            } catch (err) {
+
+                setRemoving(false);
+
+                setFormError(
+
+                    err?.response?.data?.message || "Failed to remove photo."
+
+                );
+
+                return;
+
+            }
+
+        }
+
+        setPreview("");
+
+        setFormData((prev) => ({ ...prev, profile_image: null }));
+
+        setRemoving(false);
+
+        if (hasServerPhoto) onPhotoRemoved?.();
+
+    };
+
     return (
 
         <form className="space-y-1">
@@ -174,6 +224,26 @@ export default function EditProfileForm({
                     />
 
                 </label>
+
+                {(preview || formData.profile_image || user?.profile_image) && (
+
+                    <button
+
+                        type="button"
+
+                        onClick={handleRemovePhoto}
+
+                        disabled={removing}
+
+                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 disabled:opacity-50 transition-colors"
+
+                    >
+
+                        {removing ? "Removing…" : "Remove photo"}
+
+                    </button>
+
+                )}
 
             </div>
 

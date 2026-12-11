@@ -9,6 +9,9 @@ const profileService = {
             headers: { "Content-Type": "multipart/form-data" },
         });
     },
+    removePhoto() {
+        return api.delete("/auth/profile-photo");
+    },
     changePassword(data) {
         return api.put("/auth/change-password", data);
     },

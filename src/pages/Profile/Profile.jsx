@@ -645,6 +645,10 @@ export default function Profile() {
                                 onSubmit={handleUpdateProfile}
                                 loading={saving}
                                 onCancel={() => setActiveModal(null)}
+                                onPhotoRemoved={() => {
+                                    toast.success("Profile photo removed.");
+                                    loadAll();
+                                }}
                             />
                         </div>
                     </div>
