@@ -76,6 +76,29 @@ export default function PopularProperties() {
     trackRef.current.scrollBy({ left: dir * 280, behavior: "smooth" });
   };
 
+  // Note 19 — auto-scroll cards (pause on hover / reduced-motion)
+  const autoPausedRef = useRef(false);
+  const listKey = list.map((p) => p.id).join(",");
+
+  useEffect(() => {
+    if (loading || list.length < 2) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const el = trackRef.current;
+    if (!el) return;
+    const id = setInterval(() => {
+      if (autoPausedRef.current) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 0) return;
+      if (el.scrollLeft >= max - 4) {
+        el.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        el.scrollBy({ left: 280, behavior: "smooth" });
+      }
+    }, 3000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, listKey]);
+
   return (
     <section className="max-w-7xl mx-auto px-5 lg:px-8 pt-4 sm:pt-6 pb-6 sm:pb-8">
       <div className="text-center max-w-3xl mx-auto">
@@ -136,13 +159,22 @@ export default function PopularProperties() {
             <ChevronRight size={20} />
           </button>
 
-          <div ref={trackRef} className="flex gap-5 overflow-x-auto no-scrollbar scroll-px-5 pb-2">
+          <div
+            ref={trackRef}
+            className="flex gap-5 overflow-x-auto no-scrollbar scroll-px-5 pb-2"
+            onMouseEnter={() => {
+              autoPausedRef.current = true;
+            }}
+            onMouseLeave={() => {
+              autoPausedRef.current = false;
+            }}
+          >
           {list.map((p) => {
             const title = p.property_title || p.title || "Untitled Property";
             const location = p.city ? `${p.city}, ${p.state || ""}` : p.address || "Location N/A";
             const rawPrice = parseFloat(p.price || 0);
             const formattedPrice = formatPrice(rawPrice);
-            
+
             const imageSrc = resolvePropertyImage(p);
             const badgeLabel = p.construction_status || p.property_for || "For Sale";
             const bedsLabel = p.bedroom ? `${p.bedroom} BHK` : "N/A";
