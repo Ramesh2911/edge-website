@@ -74,6 +74,8 @@ const filtersFromParams = (sp) => ({
     keyword: sp.get('keyword') || sp.get('search') || '',
     location: sp.get('location') || sp.get('city') || '',
     listingType: sp.get('listingType') || sp.get('purpose') || '',
+    // UI-only purpose label (All / Buy / Sell / Rent / Resale) — maps onto listingType
+    intent: sp.get('intent') || '',
     propertyTypes: (sp.get('propertyTypes') || sp.get('type') || '')
         .split(',')
         .map((s) => s.trim())
@@ -95,6 +97,7 @@ const paramsFromFilters = (f, page = 1) => {
     if (f.keyword) p.set('keyword', f.keyword);
     if (f.location) p.set('location', f.location);
     if (f.listingType) p.set('listingType', f.listingType);
+    if (f.intent) p.set('intent', f.intent);
     if (f.propertyTypes?.length) p.set('propertyTypes', f.propertyTypes.join(','));
     if (f.bedrooms?.length) p.set('bedrooms', f.bedrooms.join(','));
     if (f.minPrice) p.set('minPrice', f.minPrice);
@@ -105,6 +108,16 @@ const paramsFromFilters = (f, page = 1) => {
     if (page > 1) p.set('page', String(page));
     return p;
 };
+
+// Hero purpose toggle — All / Buy / Sell / Rent / Resale (mirrors app point 10).
+// Rent → listingType=Rent; Buy/Sell/Resale → listingType=Sale (no resale flag yet).
+const HERO_PURPOSE_OPTIONS = [
+    { value: '', label: 'All' },
+    { value: 'Buy', label: 'Buy' },
+    { value: 'Sell', label: 'Sell' },
+    { value: 'Rent', label: 'Rent' },
+    { value: 'Resale', label: 'Resale' },
+];
 
 const SORT_OPTIONS = [
     { value: 'relevance', label: 'Relevance' },
@@ -314,6 +327,20 @@ export default function PropertyList() {
     const startIdx = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
     const endIdx = Math.min(meta.page * meta.limit, meta.total);
 
+    // Active purpose for hero toggle + chips (intent wins; legacy listingType falls back).
+    const activePurpose =
+        filters.intent ||
+        (filters.listingType === 'Rent'
+            ? 'Rent'
+            : filters.listingType === 'Sale'
+              ? 'Buy'
+              : '');
+
+    const handlePurposeChange = (intent) => {
+        const listingType = intent === 'Rent' ? 'Rent' : intent === '' ? '' : 'Sale';
+        applyFilters({ ...filters, keyword: keywordDraft, intent, listingType });
+    };
+
     // Active filter chips for the removable summary row.
     const chips = [];
     if (filters.keyword || searchParams.get('keyword') || searchParams.get('search'))
@@ -328,11 +355,11 @@ export default function PropertyList() {
             label: filters.location,
             onRemove: () => applyFilters({ ...filters, location: '' }),
         });
-    if (filters.listingType)
+    if (filters.listingType || filters.intent)
         chips.push({
             key: 'listingType',
-            label: filters.listingType === 'Rent' ? 'For Rent' : 'For Buy',
-            onRemove: () => applyFilters({ ...filters, listingType: '' }),
+            label: activePurpose === 'Rent' ? 'For Rent' : activePurpose ? `For ${activePurpose}` : 'For Buy',
+            onRemove: () => applyFilters({ ...filters, listingType: '', intent: '' }),
         });
     filters.propertyTypes.forEach((t) =>
         chips.push({
@@ -477,6 +504,32 @@ export default function PropertyList() {
                                 Search
                             </button>
                         </form>
+
+                        {/* Purpose toggle inside hero — All / Buy / Sell / Rent / Resale */}
+                        <div className="mt-7 flex justify-center pl-fade pl-delay-2">
+                            <div
+                                role="tablist"
+                                aria-label="Listing purpose"
+                                className="inline-flex bg-white/[0.08] backdrop-blur-xl border border-white/20 rounded-2xl p-1.5 gap-1 shadow-[0_16px_48px_-16px_rgba(0,0,0,0.4)]"
+                            >
+                                {HERO_PURPOSE_OPTIONS.map((opt) => (
+                                    <button
+                                        key={opt.value || 'all'}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activePurpose === opt.value}
+                                        onClick={() => handlePurposeChange(opt.value)}
+                                        className={`px-4 sm:px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                                            activePurpose === opt.value
+                                                ? 'bg-gradient-to-r from-[#7CB93D] to-[#6FA82C] text-white shadow-[0_8px_24px_-8px_rgba(124,185,61,0.75)] scale-105'
+                                                : 'text-white/60 hover:text-white hover:bg-white/10'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
 
                         {/* Trust strip */}
                         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[12px] font-semibold text-white/55 pl-fade pl-delay-3">
