@@ -82,14 +82,13 @@ export default function PopularProperties() {
 
   useEffect(() => {
     if (loading || list.length < 2) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const el = trackRef.current;
-    if (!el) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
     const id = setInterval(() => {
-      if (autoPausedRef.current) return;
+      const el = trackRef.current;
+      if (!el || autoPausedRef.current) return;
       const max = el.scrollWidth - el.clientWidth;
-      if (max <= 0) return;
-      if (el.scrollLeft >= max - 4) {
+      if (max <= 4) return;
+      if (el.scrollLeft >= max - 8) {
         el.scrollTo({ left: 0, behavior: "smooth" });
       } else {
         el.scrollBy({ left: 280, behavior: "smooth" });
