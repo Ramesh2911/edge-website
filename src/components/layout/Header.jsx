@@ -288,6 +288,7 @@ export default function Header() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-4">
+          {user && (
           <div className="relative" ref={bellRef}>
             <button
               type="button"
@@ -350,6 +351,7 @@ export default function Header() {
                 </div>
               )}
             </div>
+          )}
           <Link
             to="/add-property"
             className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
