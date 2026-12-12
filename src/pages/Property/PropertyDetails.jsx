@@ -14,6 +14,7 @@ import {
     Building2,
     Sofa,
     FileText,
+    Expand,
 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import SEO from '../../components/Contact/SEO';
@@ -24,6 +25,7 @@ import PropertyAmenities from '../../components/property/PropertyAmenities';
 import PropertyLocation from '../../components/property/PropertyLocation';
 import PropertyContact from '../../components/property/PropertyContact';
 import PropertyGrid from '../../components/property/PropertyGrid';
+import ImageLightbox from '../../components/common/ImageLightbox';
 import propertyService from '../../services/property.service';
 import { useWishlist } from '../../context/WishlistContext';
 import { resolveImageUrl } from '../../utils/imageUrl';
@@ -99,6 +101,13 @@ export default function PropertyDetails() {
     const [wishBusy, setWishBusy] = useState(false);
     const { ids, toggle } = useWishlist();
     const isWishlisted = ids.includes(Number(id));
+    const [floorPlanIndex, setFloorPlanIndex] = useState(null);
+
+    const floorPlanList = property?.floorPlans?.length
+        ? property.floorPlans
+        : property?.floorPlan
+          ? [property.floorPlan]
+          : [];
 
     useEffect(() => {
         const fetchPropertyData = async () => {
@@ -495,7 +504,7 @@ export default function PropertyDetails() {
 
                                 <PropertyAmenities amenities={property.amenities} />
 
-                                {(property.floorPlans?.length || property.floorPlan) && (
+                                {floorPlanList.length > 0 && (
                                     <>
                                         <div className="my-8 border-b border-charcoal-deep/10 border-opacity-60"></div>
                                         <section>
@@ -505,28 +514,36 @@ export default function PropertyDetails() {
                                                 </span>
                                                 <div>
                                                     <h3 className="font-display text-xl text-charcoal-deep font-medium">
-                                                        Floor Plan{(property.floorPlans?.length || 0) > 1 ? "s" : ""}
+                                                        Floor Plan{floorPlanList.length > 1 ? "s" : ""}
                                                     </h3>
                                                     <p className="text-xs text-stone mt-0.5">Layout blueprint of this property</p>
                                                 </div>
                                             </div>
                                             <div className="grid sm:grid-cols-2 gap-4">
-                                                {(property.floorPlans?.length
-                                                    ? property.floorPlans
-                                                    : property.floorPlan
-                                                      ? [property.floorPlan]
-                                                      : []
-                                                ).map((src, index) => (
+                                                {floorPlanList.map((src, index) => (
                                                     <div
                                                         key={index}
-                                                        className="rounded-2xl border border-charcoal/8 bg-cream/60 overflow-hidden"
+                                                        onClick={() => setFloorPlanIndex(index)}
+                                                        className="relative rounded-2xl border border-charcoal/8 bg-cream/60 overflow-hidden cursor-zoom-in group"
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.preventDefault();
+                                                                setFloorPlanIndex(index);
+                                                            }
+                                                        }}
                                                     >
                                                         <img
                                                             src={src}
                                                             alt={`${property.title} floor plan ${index + 1}`}
-                                                            className="w-full h-auto max-h-[480px] object-contain bg-white p-4"
+                                                            className="w-full h-auto max-h-[480px] object-contain bg-white p-4 transition-transform duration-500 ease-out group-hover:scale-[1.02]"
                                                             loading="lazy"
                                                         />
+                                                        <span className="absolute top-3 right-3 flex items-center gap-1.5 bg-white/90 hover:bg-white text-charcoal-deep text-[11px] font-semibold px-2.5 py-1.5 rounded-full shadow-card backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <Expand size={12} />
+                                                            View
+                                                        </span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -584,6 +601,16 @@ export default function PropertyDetails() {
                     )}
                 </div>
             </main>
+
+            {floorPlanIndex !== null && floorPlanList.length > 0 && (
+                <ImageLightbox
+                    images={floorPlanList}
+                    index={floorPlanIndex}
+                    onIndexChange={setFloorPlanIndex}
+                    onClose={() => setFloorPlanIndex(null)}
+                    alt={`${property?.title || 'Property'} floor plan`}
+                />
+            )}
         </>
     );
 }
