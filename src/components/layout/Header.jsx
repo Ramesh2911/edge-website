@@ -360,13 +360,26 @@ export default function Header() {
           <DesktopAccount />
         </div>
 
-        <button
-          className="lg:hidden text-[#1E4C8C]"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
-        >
-          {open ? <X size={26} /> : <Menu size={26} />}
-        </button>
+        {/* Mobile: Post Property pill + hamburger */}
+        <div className="flex items-center gap-2.5 lg:hidden">
+          <Link
+            to="/add-property"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold tracking-wide text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
+          >
+            Post Property
+            <span className="hidden sm:inline bg-[#7CB93D] text-white text-[10px] px-1.5 py-0.5 rounded-full">
+              FREE
+            </span>
+          </Link>
+          <button
+            className="text-[#1E4C8C]"
+            onClick={() => setOpen(!open)}
+            aria-label="Toggle menu"
+          >
+            {open ? <X size={26} /> : <Menu size={26} />}
+          </button>
+        </div>
       </div>
 
       {open && (
