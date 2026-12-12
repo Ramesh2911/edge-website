@@ -67,7 +67,7 @@ export default function Header() {
     let alive = true;
     notificationService
       .getUnreadCount()
-      .then((r) => alive && setUnread(Number(r.data?.data ?? 0)))
+      .then((r) => alive && setUnread(Number(r.data?.data?.count ?? 0)))
       .catch(() => {});
     return () => {
       alive = false;
