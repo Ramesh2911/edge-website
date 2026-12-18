@@ -4,7 +4,6 @@ import toast from "react-hot-toast";
 import {
   Search,
   Mic,
-  Eye,
   ChevronDown,
 } from "lucide-react";
 import { heroSlides } from "../../data/staticData";
@@ -201,21 +200,8 @@ export default function Hero() {
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 onFocus={() => setShowRecent(false)}
                 placeholder='Search "Farm house in Punjab below 1 cr"'
-                className="w-full bg-[#EAF1FB] border border-[#1E4C8C]/10 rounded-xl pl-11 pr-20 py-3.5 text-sm text-[#1E4C8C] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7CB93D]"
+                className="w-full bg-[#EAF1FB] border border-[#1E4C8C]/10 rounded-xl pl-11 pr-12 py-3.5 text-sm text-[#1E4C8C] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7CB93D]"
               />
-              <button
-                type="button"
-                aria-label="Recent searches"
-                aria-expanded={showRecent}
-                onClick={() => setShowRecent((v) => !v)}
-                className={`absolute right-9 top-1/2 -translate-y-1/2 transition-colors ${
-                  showRecent
-                    ? "text-[#7CB93D]"
-                    : "text-slate-500 hover:text-[#1E4C8C]"
-                }`}
-              >
-                <Eye size={18} />
-              </button>
               <button
                 type="button"
                 aria-label="Voice search"
