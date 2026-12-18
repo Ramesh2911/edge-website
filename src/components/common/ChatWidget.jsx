@@ -9,90 +9,47 @@ import {
   Loader2,
 } from "lucide-react";
 import propertyService from "../../services/property.service";
+import chatService from "../../services/chat.service";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import { formatPrice } from "../../utils/formatPrice";
 
 // ------------------------------------------------------------
-// Intent replies — matched by keyword, in order
+// Offline fallback knowledge (used only if /chat/knowledge fails)
 // ------------------------------------------------------------
-
-const INTENT_REPLIES = [
-  // Greetings — plain text, no property search
+const DEFAULT_KB = [
   {
-    words: ["hi", "hello", "hey", "hii", "helo", "namaste", "good morning", "good evening", "good afternoon", "yo"],
+    id: "greeting",
+    keys: ["hi", "hello", "hey", "hii", "helo", "namaste", "good morning", "good evening", "good afternoon", "yo"],
     text: "Hello! 👋 Welcome to EDGE MILE REALTY. How can I help you today?",
-    kind: "text",
   },
-  // Small talk
   {
-    words: ["how are you", "how r u", "how are u", "how do you do", "whats up", "what's up", "how's it going", "how is it going", "you okay", "you ok"],
-    text: "I'm doing great, thanks for asking! 😊\nHow can I help you — looking for a property, or something else?",
-    kind: "text",
+    id: "capabilities",
+    keys: ["what can you", "help me", "how to use", "options", "commands", "features"],
+    text: "I can help you with:\n• Searching properties (try: \"3 BHK in Kolkata\", \"Villa\", \"Ready to move\")\n• Property details (price, area, bedrooms, amenities — ask after a search)\n• Budget searches (try: \"flat under 50 lakh\")\n• EMI, loan, legal & registration info\n• Listing your property & contact details\n\nWhat would you like to know?",
   },
-  // Farewell
   {
-    words: ["bye", "goodbye", "see you", "take care", "good night", "gtg"],
-    text: "Goodbye! 👋 Have a great day. Feel free to come back anytime if you need help with properties.",
-    kind: "text",
-  },
-  // Thanks
-  {
-    words: ["thank", "thanks", "thank you", "thx", "appreciate"],
-    text: "You're welcome! 😊 Is there anything else I can help you with — property search, listing, or contact details?",
-    kind: "text",
-  },
-  // Identity
-  {
-    words: ["who are you", "what are you", "your name", "are you a bot", "are you human", "introduce"],
-    text: "I'm the EDGE MILE REALTY assistant — a property help bot. I can help you search homes, flats, villas, plots and commercial spaces, or guide you on listing and support.",
-    kind: "text",
-  },
-  // Capabilities
-  {
-    words: ["what can you", "help me", "how to use", "options", "commands", "features"],
-    text: "I can help you with:\n• Searching properties (try: \"3 BHK in Mumbai\", \"Villa\", \"Plot\")\n• Listing your property\n• Contact & support info\n• General questions about EDGE MILE REALTY\n\nWhat would you like to know?",
-    kind: "text",
-  },
-  // Post / list — support phrase, wins even when "property" is in the message
-  {
-    words: ["post", "sell", "list my", "list a", "rent out", "how to list", "add property", "upload property", "list property", "list my property", "how do i list", "how can i list"],
-    text: "To list your property, login and visit the 'Add Property' page. Fill in the details, upload photos, and submit — our team will review it before it goes live. It's quick and easy!",
-    kind: "text",
-    support: true,
-  },
-  // Contact
-  {
-    words: ["contact", "phone", "email", "call", "support", "number", "whatsapp"],
+    id: "contact",
+    keys: ["contact", "contact us", "phone", "email", "call", "support", "number", "whatsapp"],
     text: "You can reach us at support@edgemilerealty.com or call us at +91-XXXXX-XXXXX. You can also use the Contact page on this site for a quick callback.",
-    kind: "text",
-    support: true,
+    url: "/contact",
+    urlLabel: "Open Contact page",
   },
-  // Location / office — support phrase, wins over "office/location" property words
   {
-    words: ["where is your office", "office address", "your location", "office location", "where are you", "your office"],
-    text: "We are based in India and serve properties across major cities. For our office address, please check the Contact page.",
-    kind: "text",
-    support: true,
+    id: "about",
+    keys: ["about", "about us", "about edge", "about company"],
+    text: "EDGE MILE REALTY is a premium real estate platform for verified residential and commercial properties.",
+    url: "/about",
+    urlLabel: "Open About page",
   },
-  // Price / budget questions (generic — not a property search)
   {
-    words: ["what is your commission", "commission", "fees", "charges", "brokerage", "zero brokerage"],
-    text: "EDGE MILE REALTY offers zero-brokerage on listings for owners. For buyers, any applicable service charges are always shared transparently before you proceed.",
-    kind: "text",
-    support: true,
+    id: "farewell",
+    keys: ["bye", "goodbye", "see you", "take care", "good night", "gtg"],
+    text: "Goodbye! 👋 Have a great day. Feel free to come back anytime if you need help with properties.",
   },
-  // About company
   {
-    words: ["about you", "about edge", "about company", "who is edge", "what is edge"],
-    text: "EDGE MILE REALTY is a premium real estate platform for verified residential and commercial properties — focused on zero-brokerage listings and a smooth buy/rent experience.",
-    kind: "text",
-    support: true,
-  },
-  // Jokes / fun
-  {
-    words: ["joke", "funny", "make me laugh"],
-    text: "Why did the house go to therapy? 🏠\nBecause it had too many unresolved foundation issues! 😄\n\nOkay — back to real estate. Need help finding a property?",
-    kind: "text",
+    id: "thanks",
+    keys: ["thank", "thanks", "thank you", "thx", "appreciate"],
+    text: "You're welcome! 😊 Is there anything else I can help you with — property search, listing, or contact details?",
   },
 ];
 
@@ -100,20 +57,19 @@ const GREETING =
   "Hello! Welcome to EDGE MILE REALTY. Ask me anything about properties, or tap a category below to explore.";
 
 const NO_MATCH =
-  "I couldn't find any properties matching that search 🤔\n\nTry different words — like \"3 BHK\", \"Villa\", \"Plot\", or a city name. You can also tap a category below.";
+  "I couldn't find any properties matching that search 🤔\n\nTry different words — like \"3 BHK\", \"Villa\", \"Plot\", \"under 50 lakh\", or a city name. You can also tap a category below.";
 
 const FALLBACK_HELP =
-  "Hmm, I didn't quite catch that 🤔\n\nYou can ask me things like:\n• \"2 BHK in Mumbai\"\n• \"Villa for rent\"\n• \"How do I list a property?\"\n• \"Contact support\"";
+  "Hmm, I didn't quite catch that 🤔\n\nYou can ask me things like:\n• \"2 BHK in Kolkata\"\n• \"flat under 50 lakh\"\n• \"EMI koto hobe?\"\n• \"Contact support\"";
 
-// Words that mean the user is looking for a property
-const PROPERTY_WORDS =
-  /property|properties|home|homes|apartment|apartments|villa|villas|flat|flats|house|houses|plot|plots|office|shop|commercial|rent|buy|sale|bedroom|bed|bhk|kitchen|budget|price|cheap|luxury|near|location|city|area|sq|garden|parking/i;
-
-const isPropertyQuery = (text) => PROPERTY_WORDS.test(text);
+const NEED_CONTEXT =
+  "I can answer that for a property shown in this chat.\n\nSearch first — try \"3 BHK in Kolkata\" or tap a category — then ask me things like \"price\", \"area\", \"bedrooms\", \"amenities\" or \"floor plan\".";
 
 // ------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------
+
+const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 
 const getPrice = (p) => formatPrice(p?.price);
 
@@ -127,18 +83,118 @@ const unwrap = (res) => {
   return Array.isArray(data) ? data : [];
 };
 
-const matchesIntent = (input) => {
+const escapeReg = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Knowledge base match: exact-key (word boundary for short keys) > substring
+const matchKnowledge = (input, kb) => {
   const lower = input.toLowerCase().trim();
-  // Greeting words like "hi" must match whole-ish tokens so "this" doesn't hit "hi"
-  return INTENT_REPLIES.find((r) =>
-    r.words.some((w) => {
-      if (w.length <= 3) {
-        // short words: token match (hi, hey, bye, thx…)
-        return new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(lower);
+  for (const entry of kb) {
+    const hit = (entry.keys || []).some((k) => {
+      const key = String(k).toLowerCase();
+      if (key.length <= 3) {
+        return new RegExp(`(^|[^a-z])${escapeReg(key)}([^a-z]|$)`).test(lower);
       }
-      return lower.includes(w);
-    })
+      return lower.includes(key);
+    });
+    if (hit) return entry;
+  }
+  return null;
+};
+
+// Details-of-current-property questions (English + Bengali)
+const DETAILS_KINDS = [
+  { kind: "floorplan", re: /\bfloor[\s-]?plans?\b|ফ্লোর[\s-]?প্ল্যান/ },
+  { kind: "amenities", re: /\bamenities\b|\bamenity\b|\bfacilities\b|সুবিধা/ },
+  { kind: "bedroom", re: /\bbedrooms?\b|\bbeds?\b|\bbhk\b|বেডরুম/ },
+  { kind: "price", re: /\bprice\b|\bcost\b|\brate\b|\bhow much\b|দাম|কত টাকা/ },
+  { kind: "location", re: /\blocation\b|\baddress\b|কোথায়|অবস্থান/ },
+  { kind: "area", re: /\bsq\.?\s?ft\b|\bsqft\b|square\s?feet|\barea\b|\bsize\b|বর্গ/ },
+];
+
+// Kinds that never make sense without a property in chat context
+const STRONG_KINDS = new Set(["price", "bedroom", "amenities", "floorplan"]);
+
+const matchDetailsKind = (text) => {
+  const hit = DETAILS_KINDS.find((d) => d.re.test(text));
+  return hit ? hit.kind : null;
+};
+
+// Structured facets: bhk, budget, ready-to-move, type, property_for
+const parseFacets = (raw) => {
+  const ascii = String(raw || "")
+    .toLowerCase()
+    .replace(/[^\x20-\x7E]+/g, " ");
+  const f = {};
+
+  const bhk = ascii.match(/(\d+)\s*bhk/);
+  if (bhk) f.bedroom = Number(bhk[1]);
+
+  const toAmt = (n, u) => {
+    const x = parseFloat(n);
+    if (u.startsWith("crore") || u === "cr") return Math.round(x * 10000000);
+    if (u.startsWith("lakh") || u === "lac") return Math.round(x * 100000);
+    if (u === "k" || u.startsWith("thousand")) return Math.round(x * 1000);
+    return Math.round(x);
+  };
+
+  const range = ascii.match(
+    /(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(crore|cr|lakhs|lakh|lac|k|thousand)\b/
   );
+  if (range) {
+    const a = toAmt(range[1], range[2]);
+    const b = toAmt(range[2], range[2]);
+    f.minPrice = Math.min(a, b);
+    f.maxPrice = Math.max(a, b);
+  } else {
+    const single = ascii.match(
+      /(\d+(?:\.\d+)?)\s*(crore|cr|lakhs|lakh|lac|k|thousand)\b/
+    );
+    if (single) {
+      const amt = toAmt(single[1], single[2]);
+      if (/(above|over|minimum|at least|min\b)/.test(ascii)) f.minPrice = amt;
+      else f.maxPrice = amt;
+    } else {
+      const rawAmt = ascii.match(
+        /(?:budget|under|below|within|price)\D{0,20}?(\d{6,9})\b/
+      );
+      if (rawAmt) {
+        const amt = Number(rawAmt[1]);
+        if (/(under|below|within|budget)/.test(ascii)) f.maxPrice = amt;
+        else f.minPrice = amt;
+      }
+    }
+  }
+
+  if (/\bready[\s-]?to[\s-]?move\b/.test(ascii))
+    f.construction_status = "Ready to Move";
+  if (/\bcommercial\b/.test(ascii)) f.type = "Commercial";
+  else if (/\bresidential\b/.test(ascii)) f.type = "Residential";
+  if (/\brent\b|\brental\b/.test(ascii)) f.property_for = "Rent";
+  else if (/\b(buy|sale|sell)\b/.test(ascii)) f.property_for = "Sale";
+
+  return f;
+};
+
+// Remaining keyword after removing facet phrases (budget/bhk/ready/type words)
+const facetKeyword = (raw) => {
+  let kw = String(raw || "")
+    .toLowerCase()
+    .replace(/[^\x20-\x7E]+/g, " ");
+  kw = kw.replace(/\d+\s*bhk/g, " ");
+  kw = kw.replace(
+    /\d+(?:\.\d+)?\s*(?:-\s*\d+(?:\.\d+)?\s*)?(crore|cr|lakhs|lakh|lac|k|thousand)\b/g,
+    " "
+  );
+  kw = kw.replace(/\bready[\s-]?to[\s-]?move\b/g, " ");
+  kw = kw.replace(
+    /\b(residential|commercial|rent|rental|buy|sale|sell)\b/g,
+    " "
+  );
+  kw = kw.replace(
+    /\b(under|below|within|above|over|at least|minimum|budget|in|the|for|to|of|a|an|my|me|i|want|need|show|find|please|property|properties|flat|flats|home|homes|house|apartment)\b/g,
+    " "
+  );
+  return kw.replace(/\s+/g, " ").trim();
 };
 
 export default function ChatWidget() {
@@ -150,9 +206,12 @@ export default function ChatWidget() {
   const [typing, setTyping] = useState(false);
   const [listening, setListening] = useState(false);
   const [categories, setCategories] = useState([]);
+  const [kb, setKb] = useState(DEFAULT_KB);
+  const [ctxProp, setCtxProp] = useState(null);
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const categoriesLoadedRef = useRef(false);
+  const detailsCacheRef = useRef(new Map());
 
   const SpeechAPI = useMemo(
     () =>
@@ -167,10 +226,17 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
-  // Load category chips from DB the first time the panel opens
+  // Load knowledge base + category chips the first time the panel opens
   useEffect(() => {
     if (!isOpen || categoriesLoadedRef.current) return;
     categoriesLoadedRef.current = true;
+    chatService
+      .getKnowledge()
+      .then((res) => {
+        const data = res?.data?.data;
+        if (Array.isArray(data) && data.length) setKb(data);
+      })
+      .catch(() => {}); // keep DEFAULT_KB
     propertyService
       .getCategories()
       .then((res) => {
@@ -184,27 +250,118 @@ export default function ChatWidget() {
     setMessages((prev) => [...prev, { id: Date.now() + Math.random(), ...msg }]);
 
   // ----------------------------------------------------------
-  // Core reply flow (chat system):
-  //   1) greeting / support intent  → plain text (wins even if property words present)
-  //   2) property query             → DB search → cards | no-match message
-  //   3) anything else              → helpful text (no property dump)
+  // Details reply — answers price/area/bedrooms/… for the
+  // property last shown in this chat (fetches full record once)
+  // ----------------------------------------------------------
+  const buildDetailsReply = async (p, kind) => {
+    let full = detailsCacheRef.current.get(p.id);
+    if (!full) {
+      try {
+        const res = await propertyService.getPropertyById(p.id);
+        full = res.data?.data || res.data || null;
+        if (full) detailsCacheRef.current.set(p.id, full);
+      } catch {
+        full = null;
+      }
+    }
+    const d = full || p;
+    const price = Number(String(d.price ?? "").replace(/[^0-9.]/g, "")) || 0;
+    const area = Number(d.area) || 0;
+    const psf = area > 0 ? Math.round(price / area) : 0;
+    let text = "";
+    if (kind === "price") {
+      text = `Price: ₹${fmt(price)}${psf ? `\n₹${fmt(psf)} per sq.ft` : ""}`;
+    } else if (kind === "area") {
+      text = `Area: ${d.area ? `${fmt(d.area)} ${d.area_unit || "sq.ft"}` : "Not specified"}`;
+    } else if (kind === "bedroom") {
+      text = `Bedrooms: ${d.bedroom ?? "—"} · Bathrooms: ${d.bathroom ?? "—"}${
+        d.balcony ? ` · Balconies: ${d.balcony}` : ""
+      }${d.parking ? ` · Parking: ${d.parking}` : ""}`;
+    } else if (kind === "location") {
+      text = `Location: ${
+        [d.address, d.city, d.state, d.pincode].filter(Boolean).join(", ") ||
+        "Not specified"
+      }`;
+    } else if (kind === "amenities") {
+      const list = Array.isArray(d.amenities) ? d.amenities : [];
+      text = list.length
+        ? `Amenities (${list.length}): ${list
+            .map((a) => a.amenity_name)
+            .join(", ")}`
+        : "No amenities listed for this property.";
+    } else if (kind === "floorplan") {
+      const plans = Array.isArray(d.floor_plans)
+        ? d.floor_plans
+        : d.floor_plan
+          ? [d.floor_plan]
+          : [];
+      text = plans.length
+        ? `${plans.length} floor plan(s) uploaded — view them on the details page.`
+        : "No floor plans uploaded for this property.";
+    }
+    text += `\n\n${d.property_title || "This property"}`;
+    return {
+      text,
+      url: `/properties/details/${p.id}`,
+      urlLabel: "Open property details",
+    };
+  };
+
+  // ----------------------------------------------------------
+  // Core reply flow:
+  //   1) knowledge key match (text / link)
+  //   2) details question about the property in chat context
+  //   3) structured facets → /properties/filter
+  //   4) keyword search → /properties/search
   // ----------------------------------------------------------
   const respond = async (text) => {
     setTyping(true);
     try {
       const trimmed = text.trim();
-      const intent = matchesIntent(trimmed);
-      const looksLikeProperty = isPropertyQuery(trimmed);
-
-      // 1) Greetings & support phrases always win — "Hii" → Hello, "how to list…" → help
-      if (intent && (intent.support || !looksLikeProperty)) {
-        pushMessage({ sender: "bot", text: intent.text });
+      if (!/[a-z0-9]/i.test(trimmed)) {
+        pushMessage({ sender: "bot", text: FALLBACK_HELP });
         return;
       }
 
-      // 2) Property-related query → search the system
-      if (looksLikeProperty) {
-        let results = [];
+      // 1) Knowledge base (about → link, EMI → text, …)
+      const entry = matchKnowledge(trimmed, kb);
+      if (entry) {
+        pushMessage({
+          sender: "bot",
+          text: entry.text,
+          url: entry.url || null,
+          urlLabel: entry.urlLabel || null,
+        });
+        return;
+      }
+
+      // 2) Details of the property shown in this chat
+      const kind = matchDetailsKind(trimmed);
+      if (kind && ctxProp) {
+        const reply = await buildDetailsReply(ctxProp, kind);
+        pushMessage({ sender: "bot", ...reply });
+        return;
+      }
+      if (kind && !ctxProp && STRONG_KINDS.has(kind)) {
+        pushMessage({ sender: "bot", text: NEED_CONTEXT });
+        return;
+      }
+
+      // 3) Structured search — bhk / budget / ready-to-move / type
+      const facets = parseFacets(trimmed);
+      let results = [];
+      if (Object.keys(facets).length > 0) {
+        try {
+          const params = { ...facets };
+          const kw = facetKeyword(trimmed);
+          if (kw) params.keyword = kw;
+          const res = await propertyService.filterProperty(params);
+          results = unwrap(res);
+        } catch {
+          results = [];
+        }
+      } else {
+        // 4) Plain keyword search
         try {
           const res = await propertyService.searchProperty(trimmed);
           results = unwrap(res);
@@ -249,27 +406,23 @@ export default function ChatWidget() {
             }
           }
         }
+      }
 
-        if (results.length > 0) {
-          const top = results.slice(0, 3);
-          pushMessage({
-            sender: "bot",
-            text: `Found ${results.length} propert${
-              results.length === 1 ? "y" : "ies"
-            } matching "${trimmed}". Here are the top picks:`,
-            kind: "properties",
-            properties: top,
-          });
-          return;
-        }
-
-        // Matched nothing in the system — clear no-match message (no random dump)
-        pushMessage({ sender: "bot", text: NO_MATCH });
+      if (results.length > 0) {
+        const top = results.slice(0, 3);
+        setCtxProp(top[0]);
+        pushMessage({
+          sender: "bot",
+          text: `Found ${results.length} propert${
+            results.length === 1 ? "y" : "ies"
+          } matching "${trimmed}". Here are the top picks:`,
+          kind: "properties",
+          properties: top,
+        });
         return;
       }
 
-      // 3) Non-property, no intent match — plain helpful text
-      pushMessage({ sender: "bot", text: intent?.text || FALLBACK_HELP });
+      pushMessage({ sender: "bot", text: NO_MATCH });
     } catch {
       pushMessage({ sender: "bot", text: FALLBACK_HELP });
     } finally {
@@ -334,6 +487,7 @@ export default function ChatWidget() {
     return (
       <a
         href={`/properties/details/${p.id}`}
+        onClick={() => setCtxProp(p)}
         className="flex gap-2.5 bg-white border border-[#1E4C8C]/10 rounded-xl p-2 hover:border-[#8BC53F] hover:shadow-card transition-all"
       >
         <div className="w-16 h-16 rounded-lg bg-[#EAF6DE] overflow-hidden shrink-0 flex items-center justify-center">
@@ -422,6 +576,14 @@ export default function ChatWidget() {
                   }`}
                 >
                   {msg.text}
+                  {msg.url && (
+                    <a
+                      href={msg.url}
+                      className="mt-2 flex items-center gap-1.5 w-fit text-[13px] font-semibold text-[#1E4C8C] bg-[#EAF1FB] border border-[#1E4C8C]/20 rounded-lg px-3 py-1.5 hover:bg-[#8BC53F] hover:text-white hover:border-[#8BC53F] transition-colors"
+                    >
+                      {msg.urlLabel || msg.url} →
+                    </a>
+                  )}
                   {msg.kind === "properties" && msg.properties && (
                     <div className="mt-2 space-y-2">
                       {msg.properties.map((p) => (
