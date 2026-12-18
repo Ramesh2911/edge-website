@@ -79,7 +79,7 @@ export default function Blog() {
                 }}
               />
             </div>
-            <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-[#6FA82C] bg-[#EAF6DE] rounded-full px-2.5 py-1 mt-4">
+            <span className="inline-block self-start text-[10px] font-bold uppercase tracking-wide text-[#6FA82C] bg-[#EAF6DE] rounded-full px-2.5 py-1 mt-4">
               {post.tag}
             </span>
             <p className="text-xs text-slate-500 mt-2">{fmtDate(post.post_date) || post.date}</p>
