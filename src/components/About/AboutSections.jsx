@@ -14,16 +14,13 @@ import {
     Quote,
     CheckCircle2,
     Globe2,
-    Sparkles,
     Handshake,
     Compass,
-    Building2,
     MapPin,
     Phone,
     Mail,
     ChevronLeft,
     ChevronRight,
-    Users,
     LineChart,
 } from 'lucide-react';
 import usePageContent from '../../hooks/usePageContent';
@@ -148,8 +145,6 @@ const DEFAULT_HERO_TRUST = '12,000+ | happy families\n4.9 | on Google';
 const DEFAULT_HERO_STATS = '1200+ | Properties Managed\n99.2% | Client Satisfaction';
 const DEFAULT_HERO_HIGHLIGHTS =
     'Award-Winning Brokerage | Trusted since 2010 · RERA registered\n$2.4B+ in Sales Volume | Across 50+ cities worldwide';
-const DEFAULT_AWARDS =
-    'Top Broker 2024\nRERA Registered\nGoogle 4.9 Rating\nISO 9001 Certified\n12,000+ Happy Families\nLuxury Portfolio Award\n50+ Cities Covered\nTrusted Advisors';
 const DEFAULT_OVERVIEW_PARA =
     'Founded with a vision to revolutionize real estate transactions, Edge Realty has grown into a premier brokerage trusted by high-net-worth individuals, investors and families worldwide.\n\nWe fuse deep local market expertise with cutting-edge analytics to deliver an unparalleled property search and acquisition experience.';
 const DEFAULT_OVERVIEW_LIST =
@@ -376,41 +371,13 @@ export const HeroBanner = () => {
 };
 
 // ============================================================
-// 2. AWARDS / TRUST MARQUEE
+// 2. AWARDS / TRUST MARQUEE — shared component (also used by
+//    the home hero banner). Re-exported here so About.jsx keeps
+//    its named import.
 // ============================================================
-
 const HIGHLIGHT_ICONS = [Award, LineChart];
-const AWARD_ICONS = [Award, ShieldCheck, Star, Globe2, Handshake, Sparkles, Building2, Users];
 
-export const AwardsMarquee = () => {
-    const content = usePageContent();
-    const labels = lineItems(content.about_awards, DEFAULT_AWARDS);
-    const items = [...labels, ...labels];
-    return (
-        <section className="bg-white border-y border-[#1E4C8C]/8 py-5 overflow-hidden">
-            <div className="partner-marquee flex w-max items-center">
-                {items.map((label, i) => {
-                    const Icon = AWARD_ICONS[(i % labels.length) % AWARD_ICONS.length];
-                    return (
-                        <div
-                            key={`${label}-${i}`}
-                            className="flex items-center gap-2.5 px-7 shrink-0"
-                            aria-hidden={i >= labels.length}
-                        >
-                            <span className="w-9 h-9 rounded-full bg-[#EAF6DE] text-[#6FA82C] flex items-center justify-center">
-                                <Icon className="w-4 h-4" />
-                            </span>
-                            <span className="text-sm font-semibold text-[#1E4C8C] whitespace-nowrap">
-                                {label}
-                            </span>
-                            <span className="w-1 h-1 rounded-full bg-[#1E4C8C]/20 ml-4" />
-                        </div>
-                    );
-                })}
-            </div>
-        </section>
-    );
-};
+export { default as AwardsMarquee } from '../common/AwardsMarquee';
 
 // ============================================================
 // 3. COMPANY OVERVIEW + MISSION & VISION
