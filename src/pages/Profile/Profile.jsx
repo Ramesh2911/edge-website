@@ -92,7 +92,18 @@ export default function Profile() {
     const [activeModal, setActiveModal] = useState(null); // 'edit-profile' | 'change-password' | null
 
     const navigate = useNavigate();
-    const { logout } = useAuth();
+    const { logout, updateUser, user } = useAuth();
+
+    // Push fresh profile (photo/name) into AuthContext so the header avatar updates.
+    const syncAuthUser = async () => {
+        try {
+            const res = await profileService.getProfile();
+            const fresh = res?.data?.data;
+            if (fresh && fresh.id != null) {
+                updateUser({ ...(user || {}), ...fresh });
+            }
+        } catch { /* silent */ }
+    };
 
     const handleLogout = async () => {
         try {
@@ -180,6 +191,7 @@ export default function Profile() {
             await profileService.updateProfile(formData);
             toast.success("Profile updated successfully.");
             setActiveModal(null);
+            await syncAuthUser();
             await loadAll();
         } catch (err) {
             const data = err?.response?.data;
@@ -647,6 +659,7 @@ export default function Profile() {
                                 onCancel={() => setActiveModal(null)}
                                 onPhotoRemoved={() => {
                                     toast.success("Profile photo removed.");
+                                    syncAuthUser();
                                     loadAll();
                                 }}
                             />

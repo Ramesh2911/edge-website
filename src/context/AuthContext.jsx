@@ -9,6 +9,7 @@ import {
     useState
 
 } from "react";
+import profileService from "../services/profile.service";
 
 const AuthContext = createContext();
 
@@ -30,7 +31,24 @@ export const AuthProvider = ({ children }) => {
 
             setToken(savedToken);
 
-            setUser(JSON.parse(savedUser));
+            const parsed = JSON.parse(savedUser);
+
+            setUser(parsed);
+
+            // Freshen name/photo from server so the header avatar stays current
+            // (profile photo may have been uploaded after this user was cached).
+            profileService.getProfile()
+                .then((res) => {
+                    const fresh = res?.data?.data;
+                    if (!fresh || fresh.id == null) return;
+                    setUser((prev) => {
+                        const merged = { ...(prev || {}), ...fresh };
+                        localStorage.setItem("user", JSON.stringify(merged));
+                        if (fresh.role_name) localStorage.setItem("role", fresh.role_name);
+                        return merged;
+                    });
+                })
+                .catch(() => { /* offline/401 — keep cached user */ });
 
         }
 

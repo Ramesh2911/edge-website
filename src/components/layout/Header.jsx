@@ -139,13 +139,17 @@ export default function Header() {
     navigate("/");
   };
 
+  const [failedPhoto, setFailedPhoto] = useState(null);
+
   const Avatar = ({ size = "md" }) => {
     const dim = size === "sm" ? "h-7 w-7 text-xs" : "h-9 w-9 text-sm";
-    if (user?.profile_image) {
+    const photoSrc = user?.profile_image ? resolveImageUrl(user.profile_image) : null;
+    if (photoSrc && failedPhoto !== photoSrc) {
       return (
         <img
-          src={resolveImageUrl(user.profile_image)}
+          src={photoSrc}
           alt={user?.full_name || "User"}
+          onError={() => setFailedPhoto(photoSrc)}
           className={`${dim} rounded-full object-cover border-2 border-[#8BC53F]`}
         />
       );
