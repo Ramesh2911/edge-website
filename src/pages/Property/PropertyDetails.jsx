@@ -27,6 +27,7 @@ import PropertyContact from '../../components/property/PropertyContact';
 import PropertyGrid from '../../components/property/PropertyGrid';
 import ImageLightbox from '../../components/common/ImageLightbox';
 import propertyService from '../../services/property.service';
+import { propertyCode } from '../../utils/propertyCode';
 import { useWishlist } from '../../context/WishlistContext';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import { formatPrice } from '../../utils/formatPrice';
@@ -456,6 +457,15 @@ export default function PropertyDetails() {
                                     {property.isVerified && (
                                         <span className="flex items-center gap-1 text-[11px] uppercase tracking-widest font-bold px-3 py-1 rounded-full bg-gold/90 text-charcoal-deep">
                                             <ShieldCheck size={12} /> Verified
+                                        </span>
+                                    )}
+
+                                    {property.id != null && (
+                                        <span
+                                            className="text-[11px] uppercase tracking-widest font-bold px-3 py-1 rounded-full bg-white/15 backdrop-blur border border-white/20 text-white"
+                                            title="Property ID"
+                                        >
+                                            {propertyCode(property.id)}
                                         </span>
                                     )}
                                 </div>
