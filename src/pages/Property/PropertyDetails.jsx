@@ -89,7 +89,7 @@ const toCard = (r) => ({
     bedrooms: r.bedroom ?? null,
     bathrooms: r.bathroom ?? null,
     parking: r.parking ?? null,
-    verified: r.property_status === 'Approved',
+    verified: r.is_verified === 1 || r.is_verified === true,
     postedBy: { role: r.poster_type || 'Owner', name: r.poster_name || '' },
 });
 
@@ -146,7 +146,7 @@ export default function PropertyDetails() {
                         .filter(Boolean)
                         .join(', '),
                     status: rawProperty.property_status || 'Pending',
-                    isVerified: rawProperty.property_status === 'Approved',
+                    isVerified: rawProperty.is_verified === 1 || rawProperty.is_verified === true,
                     posterType: rawProperty.poster_type || 'Owner',
                     posterName: rawProperty.poster_name || '',
                     // Resolve relative "/uploads/..." paths against the API origin.

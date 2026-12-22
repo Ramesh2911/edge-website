@@ -171,7 +171,7 @@ export default function FeaturedProperties() {
                   <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full bg-[#1E4C8C] text-white">
                     {badgeLabel}
                   </span>
-                  {p.property_status === "Approved" && (
+                  {Number(p.is_verified) === 1 && (
                     <span className="absolute top-11 left-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full bg-[#7CB93D] text-white shadow-sm">
                       <BadgeCheck size={11} /> Verified
                     </span>

@@ -64,7 +64,7 @@ const toCard = (r) => ({
     bathrooms: r.bathroom ?? null,
     parking: r.parking ?? null,
     featured: r.featured === 1 || r.featured === true,
-    verified: r.property_status === 'Approved',
+    verified: r.is_verified === 1 || r.is_verified === true,
     postedBy: { role: r.poster_type || 'Owner', name: r.poster_name || '' },
 });
 
