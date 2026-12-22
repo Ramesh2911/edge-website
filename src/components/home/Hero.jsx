@@ -11,6 +11,7 @@ import propertyService from "../../services/property.service";
 import bannerService from "../../services/banner.service";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import HeroSlider from "./HeroSlider";
+import AwardsMarquee from "../common/AwardsMarquee";
 
 const RECENT_KEY = "edge_recent_searches";
 const RECENT_MAX = 8;
@@ -154,7 +155,14 @@ export default function Hero() {
 
   return (
     <>
-      <HeroSlider slides={slides} />
+      <div className="relative">
+        <HeroSlider slides={slides} />
+        {/* Awards/trust strip — same scrolling content as the About page,
+            overlaid on the banner's top edge (below the sticky header). */}
+        <div className="absolute top-0 inset-x-0 z-10">
+          <AwardsMarquee variant="hero" />
+        </div>
+      </div>
 
       {/* Search card — straddles the hero's bottom edge (half on image, half below) */}
       <div className="relative z-20 -mt-8 sm:-mt-10 mb-4 sm:mb-6 px-4 sm:px-14">
