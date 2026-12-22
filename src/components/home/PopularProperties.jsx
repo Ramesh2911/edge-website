@@ -118,7 +118,10 @@ export default function PopularProperties() {
         </div>
       ) : (
         <div className="mt-7 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
-          <div className="partner-marquee flex w-max py-2">
+          <div
+            className="partner-marquee flex w-max py-2"
+            style={{ animationDuration: `${Math.max(5, list.length * 2.5)}s` }}
+          >
           {marqueeItems.map((p, idx) => {
             const title = p.property_title || p.title || "Untitled Property";
             const location = p.city ? `${p.city}, ${p.state || ""}` : p.address || "Location N/A";
