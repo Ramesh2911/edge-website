@@ -374,10 +374,10 @@ export default function PropertyCard({
                             handleViewDetails();
                         }}
                         aria-label="View details"
-                        className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#153964] to-[#1E4C8C] hover:from-[#0F2D52] hover:to-[#153964] text-white text-sm font-semibold rounded-xl px-3 py-2.5 transition-all shadow-[0_6px_18px_-6px_rgba(21,57,100,0.45)]"
+                        title="View details"
+                        className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[#153964] to-[#1E4C8C] hover:from-[#0F2D52] hover:to-[#153964] text-white flex items-center justify-center transition-all shadow-[0_6px_18px_-6px_rgba(21,57,100,0.45)]"
                     >
-                        <Eye size={15} />
-                        View Details
+                        <Eye size={17} />
                     </button>
 
                     {onContactOwner && (
@@ -412,6 +412,7 @@ export default function PropertyCard({
                         type="button"
                         onClick={handleShare}
                         aria-label="Share property"
+                        title="Share"
                         className={`${iconBtnCls} bg-[#F7FAFC] border-[#1E4C8C]/10 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] hover:bg-[#EAF6DE]`}
                     >
                         <Share2 size={16} />
