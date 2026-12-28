@@ -75,11 +75,21 @@ export default function PropertyContact({
                     </div>
                 ) : (
                     <form onSubmit={handleSubmit} className="space-y-3">
-                        <div className="flex items-center justify-between">
-                            <p className="text-sm font-semibold text-charcoal-deep">
-                                Send an Enquiry
-                            </p>
-                            <span className="text-[10px] uppercase tracking-widest text-gold-dark font-bold">
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold text-charcoal-deep">
+                                    Send an Enquiry
+                                </p>
+                                {propertyTitle && (
+                                    <p
+                                        className="text-[11px] text-stone truncate mt-0.5"
+                                        title={propertyTitle}
+                                    >
+                                        Re: {propertyTitle}
+                                    </p>
+                                )}
+                            </div>
+                            <span className="text-[10px] uppercase tracking-widest text-gold-dark font-bold shrink-0">
                                 Free
                             </span>
                         </div>

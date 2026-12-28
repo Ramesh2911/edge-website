@@ -8,6 +8,7 @@ import {
     Home,
     BedDouble,
 } from "lucide-react";
+import useDebouncedInput from "../../hooks/useDebouncedInput";
 
 // ============================================================
 // PropertyFilter — premium controlled filter sidebar
@@ -65,8 +66,8 @@ export function countActiveFilters(f = {}) {
 
 function SectionLabel({ icon: Icon, children }) {
     return (
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-stone mb-3">
-            {Icon && <Icon size={13} className="text-gold-dark" />}
+        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-3">
+            {Icon && <Icon size={13} className="text-[#6FA82C]" />}
             {children}
         </p>
     );
@@ -79,8 +80,8 @@ function Chip({ active, onClick, children }) {
             onClick={onClick}
             className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-all ${
                 active
-                    ? "bg-gold text-white border-gold shadow-sm"
-                    : "bg-cream-deep/60 text-charcoal-soft border-charcoal/8 hover:border-gold/50 hover:bg-gold-pale/50"
+                    ? "bg-[#7CB93D] text-white border-[#7CB93D] shadow-[0_4px_12px_-4px_rgba(124,185,61,0.6)]"
+                    : "bg-[#F7FAFC] text-slate-600 border-[#1E4C8C]/10 hover:border-[#7CB93D]/60 hover:bg-[#EAF6DE]/60 hover:text-[#5F9424]"
             }`}
         >
             {children}
@@ -89,7 +90,7 @@ function Chip({ active, onClick, children }) {
 }
 
 const inputCls =
-    "w-full border border-charcoal/12 rounded-xl px-3.5 py-2.5 text-sm bg-cream-deep/40 placeholder:text-stone/60 focus:outline-none focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold/25 transition-all";
+    "w-full border border-[#1E4C8C]/12 rounded-xl px-3.5 py-2.5 text-sm text-slate-700 bg-[#F7FAFC] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#7CB93D] focus:ring-2 focus:ring-[#7CB93D]/25 transition-all";
 
 export default function PropertyFilter({
     filters = {},
@@ -123,24 +124,42 @@ export default function PropertyFilter({
 
     const patch = (partial) => onChange?.({ ...filters, ...partial });
 
+    // Text/number fields commit to the parent (URL → fetch) after a short
+    // pause — typing stays instant and no API call fires per keystroke.
+    const [locDraft, setLocDraft] = useDebouncedInput(location, (v) =>
+        patch({ location: v })
+    );
+    const [minPriceDraft, setMinPriceDraft] = useDebouncedInput(minPrice, (v) =>
+        patch({ minPrice: v })
+    );
+    const [maxPriceDraft, setMaxPriceDraft] = useDebouncedInput(maxPrice, (v) =>
+        patch({ maxPrice: v })
+    );
+    const [minAreaDraft, setMinAreaDraft] = useDebouncedInput(minArea, (v) =>
+        patch({ minArea: v })
+    );
+    const [maxAreaDraft, setMaxAreaDraft] = useDebouncedInput(maxArea, (v) =>
+        patch({ maxArea: v })
+    );
+
     const toggleIn = (arr, value) =>
         arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
 
     const visibleTypes = typesExpanded ? typeOptions : typeOptions.slice(0, 6);
 
     return (
-        <div className="bg-white rounded-2xl border border-charcoal/5 shadow-card overflow-hidden">
+        <div className="bg-white rounded-3xl border border-[#1E4C8C]/[0.07] shadow-[0_4px_24px_-8px_rgba(21,57,100,0.10)] overflow-hidden">
             {/* ---------- Header ---------- */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-charcoal/8 bg-gradient-to-r from-gold-pale/50 to-transparent">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E4C8C]/10 bg-gradient-to-r from-[#EAF6DE]/70 to-transparent">
                 <div className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-lg bg-gold/15 flex items-center justify-center">
-                        <SlidersHorizontal size={15} className="text-gold-dark" />
+                    <span className="w-8 h-8 rounded-lg bg-[#7CB93D]/15 flex items-center justify-center">
+                        <SlidersHorizontal size={15} className="text-[#6FA82C]" />
                     </span>
-                    <h3 className="font-display text-lg text-charcoal-deep font-medium">
+                    <h3 className="font-display text-lg text-[#153964] font-medium">
                         Filters
                     </h3>
                     {activeCount > 0 && (
-                        <span className="w-5 h-5 rounded-full bg-gold text-white text-[11px] font-bold flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-full bg-[#7CB93D] text-white text-[11px] font-bold flex items-center justify-center shadow-[0_2px_8px_rgba(124,185,61,0.5)]">
                             {activeCount}
                         </span>
                     )}
@@ -149,7 +168,7 @@ export default function PropertyFilter({
                     <button
                         type="button"
                         onClick={onReset}
-                        className="flex items-center gap-1 text-xs font-semibold text-gold-dark hover:text-gold transition-colors"
+                        className="flex items-center gap-1 text-xs font-semibold text-[#6FA82C] hover:text-[#153964] transition-colors"
                     >
                         <RotateCcw size={12} />
                         Clear All
@@ -164,12 +183,12 @@ export default function PropertyFilter({
                     <div className="relative">
                         <Search
                             size={15}
-                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone"
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6FA82C]"
                         />
                         <input
                             type="text"
-                            value={location}
-                            onChange={(e) => patch({ location: e.target.value })}
+                            value={locDraft}
+                            onChange={(e) => setLocDraft(e.target.value)}
                             placeholder="City, locality or project"
                             className={`${inputCls} pl-9`}
                         />
@@ -179,7 +198,7 @@ export default function PropertyFilter({
                 {/* ---------- Listing type ---------- */}
                 <div>
                     <SectionLabel icon={Home}>Looking to</SectionLabel>
-                    <div className="flex bg-cream-deep/70 rounded-xl p-1 gap-1">
+                    <div className="flex bg-[#F7FAFC] rounded-xl p-1 gap-1">
                         {LISTING_OPTIONS.map((opt) => (
                             <button
                                 key={opt.label}
@@ -193,8 +212,8 @@ export default function PropertyFilter({
                                 }
                                 className={`flex-1 text-sm font-semibold rounded-lg py-2 transition-all ${
                                     activeListingLabel === opt.label
-                                        ? "bg-white text-charcoal-deep shadow-sm"
-                                        : "text-stone hover:text-charcoal-soft"
+                                        ? "bg-white text-[#153964] shadow-sm"
+                                        : "text-slate-500 hover:text-[#1E4C8C]"
                                 }`}
                             >
                                 {opt.label}
@@ -223,7 +242,7 @@ export default function PropertyFilter({
                                 <button
                                     type="button"
                                     onClick={() => setTypesExpanded((v) => !v)}
-                                    className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-semibold text-gold-dark hover:bg-gold-pale/50 transition-colors"
+                                    className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-semibold text-[#6FA82C] hover:bg-[#EAF6DE] transition-colors"
                                 >
                                     {typesExpanded ? "Less" : `+${typeOptions.length - 6} more`}
                                     <ChevronDown
@@ -259,21 +278,21 @@ export default function PropertyFilter({
                         <input
                             type="number"
                             min="0"
-                            value={minPrice}
-                            onChange={(e) => patch({ minPrice: e.target.value })}
+                            value={minPriceDraft}
+                            onChange={(e) => setMinPriceDraft(e.target.value)}
                             placeholder="Min"
                             className={inputCls}
                         />
                         <input
                             type="number"
                             min="0"
-                            value={maxPrice}
-                            onChange={(e) => patch({ maxPrice: e.target.value })}
+                            value={maxPriceDraft}
+                            onChange={(e) => setMaxPriceDraft(e.target.value)}
                             placeholder="Max"
                             className={inputCls}
                         />
                     </div>
-                    <div className="flex justify-between text-[11px] text-stone-light mt-1.5 px-0.5">
+                    <div className="flex justify-between text-[11px] text-slate-400 mt-1.5 px-0.5">
                         <span>No min</span>
                         <span>No max</span>
                     </div>
@@ -286,16 +305,16 @@ export default function PropertyFilter({
                         <input
                             type="number"
                             min="0"
-                            value={minArea}
-                            onChange={(e) => patch({ minArea: e.target.value })}
+                            value={minAreaDraft}
+                            onChange={(e) => setMinAreaDraft(e.target.value)}
                             placeholder="Min"
                             className={inputCls}
                         />
                         <input
                             type="number"
                             min="0"
-                            value={maxArea}
-                            onChange={(e) => patch({ maxArea: e.target.value })}
+                            value={maxAreaDraft}
+                            onChange={(e) => setMaxAreaDraft(e.target.value)}
                             placeholder="Max"
                             className={inputCls}
                         />
@@ -305,11 +324,11 @@ export default function PropertyFilter({
 
             {/* ---------- Footer (mobile apply) ---------- */}
             {onApply && (
-                <div className="px-5 py-4 border-t border-charcoal/8 bg-cream-deep/40">
+                <div className="px-5 py-4 border-t border-[#1E4C8C]/10 bg-[#F7FAFC]">
                     <button
                         type="button"
                         onClick={onApply}
-                        className="w-full bg-charcoal-deep hover:bg-charcoal text-cream text-sm font-semibold rounded-xl py-3 transition-colors"
+                        className="w-full bg-gradient-to-r from-[#153964] to-[#1E4C8C] hover:from-[#0F2D52] hover:to-[#153964] text-white text-sm font-bold rounded-xl py-3 transition-all shadow-[0_6px_18px_-6px_rgba(21,57,100,0.4)] active:scale-[0.98]"
                     >
                         Show {resultsCount ?? 0} Results
                     </button>

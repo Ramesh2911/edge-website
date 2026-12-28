@@ -13,6 +13,8 @@ import {
     Star,
     User,
     Eye,
+    GitCompare,
+    MessageSquare,
 } from "lucide-react";
 
 // ============================================================
@@ -36,18 +38,18 @@ const formatArea = (value, unit = "sq.ft") => {
 
 function PropertyCardSkeleton() {
     return (
-        <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-charcoal/5 animate-pulse">
-            <div className="aspect-[4/3] bg-stone/15" />
-            <div className="p-4 sm:p-5 space-y-3">
-                <div className="h-4 w-24 bg-stone/15 rounded-full" />
-                <div className="h-5 w-3/4 bg-stone/15 rounded-full" />
-                <div className="h-4 w-1/2 bg-stone/15 rounded-full" />
+        <div className="bg-white rounded-3xl overflow-hidden shadow-[0_4px_24px_-8px_rgba(21,57,100,0.10)] border border-[#1E4C8C]/[0.07] animate-pulse">
+            <div className="aspect-[4/3] bg-[#EAF1FB]" />
+            <div className="p-5 space-y-3">
+                <div className="h-4 w-24 bg-[#EAF1FB] rounded-full" />
+                <div className="h-5 w-3/4 bg-[#EAF1FB] rounded-full" />
+                <div className="h-4 w-1/2 bg-[#EAF1FB] rounded-full" />
                 <div className="flex gap-3 pt-2">
-                    <div className="h-4 w-14 bg-stone/15 rounded-full" />
-                    <div className="h-4 w-14 bg-stone/15 rounded-full" />
-                    <div className="h-4 w-14 bg-stone/15 rounded-full" />
+                    <div className="h-4 w-14 bg-[#EAF1FB] rounded-full" />
+                    <div className="h-4 w-14 bg-[#EAF1FB] rounded-full" />
+                    <div className="h-4 w-14 bg-[#EAF1FB] rounded-full" />
                 </div>
-                <div className="h-9 w-full bg-stone/15 rounded-xl mt-4" />
+                <div className="h-9 w-full bg-[#EAF1FB] rounded-xl mt-4" />
             </div>
         </div>
     );
@@ -57,7 +59,7 @@ function PropertyCardSkeleton() {
 // Image Slider
 // ============================================================
 
-function ImageSlider({ images, alt, badges }) {
+function ImageSlider({ images, alt, badges, fill = false }) {
     const [active, setActive] = useState(0);
     const touchStartX = useRef(null);
 
@@ -86,7 +88,10 @@ function ImageSlider({ images, alt, badges }) {
 
     return (
         <div
-            className="relative aspect-[4/3] overflow-hidden bg-cream-deep group/slider"
+            className={`relative overflow-hidden bg-[#EAF1FB] group/slider ${fill
+                    ? "aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-[240px]"
+                    : "aspect-[4/3]"
+                }`}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
@@ -104,14 +109,14 @@ function ImageSlider({ images, alt, badges }) {
             {/* Top badges */}
             <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
                 {badges.featured && (
-                    <span className="flex items-center gap-1 bg-gold text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
+                    <span className="flex items-center gap-1 bg-[#7CB93D] text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
                         <Star size={11} className="fill-white" />
                         Featured
                     </span>
                 )}
                 {badges.verified && (
-                    <span className="flex items-center gap-1 bg-white/95 text-charcoal-deep text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
-                        <BadgeCheck size={12} className="text-blue-600" />
+                    <span className="flex items-center gap-1 bg-white/95 text-[#153964] text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
+                        <BadgeCheck size={12} className="text-[#6FA82C]" />
                         Verified
                     </span>
                 )}
@@ -120,8 +125,8 @@ function ImageSlider({ images, alt, badges }) {
             <div className="absolute top-3 right-3 z-10">
                 <span
                     className={`text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-sm ${badges.listingType === "Rent"
-                            ? "bg-charcoal-deep text-cream"
-                            : "bg-white/95 text-charcoal-deep"
+                            ? "bg-[#153964] text-white"
+                            : "bg-white/95 text-[#153964]"
                         }`}
                 >
                     For {badges.listingType}
@@ -137,7 +142,7 @@ function ImageSlider({ images, alt, badges }) {
                         aria-label="Previous photo"
                         className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-opacity z-10"
                     >
-                        <ChevronLeft size={16} className="text-charcoal-deep" />
+                        <ChevronLeft size={16} className="text-[#153964]" />
                     </button>
                     <button
                         type="button"
@@ -145,7 +150,7 @@ function ImageSlider({ images, alt, badges }) {
                         aria-label="Next photo"
                         className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 hover:bg-white flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-opacity z-10"
                     >
-                        <ChevronRight size={16} className="text-charcoal-deep" />
+                        <ChevronRight size={16} className="text-[#153964]" />
                     </button>
 
                     {/* Dots */}
@@ -177,6 +182,7 @@ function ImageSlider({ images, alt, badges }) {
 export default function PropertyCard({
     property,
     loading = false,
+    variant = "grid",
     isWishlisted = false,
     isCompared = false,
     onToggleWishlist,
@@ -213,6 +219,8 @@ export default function PropertyCard({
         ? images
         : ["https://placehold.co/640x480/EFE9DD/A38F71?text=No+Image"];
 
+    const isRow = variant === "row";
+
     const handleWishlist = async (e) => {
         e.stopPropagation();
         if (!onToggleWishlist) return;
@@ -246,7 +254,7 @@ export default function PropertyCard({
 
     const handleCompare = (e) => {
         e.stopPropagation();
-        onToggleCompare?.(id);
+        onToggleCompare?.(id, property);
     };
 
     const handleViewDetails = () => {
@@ -258,14 +266,27 @@ export default function PropertyCard({
         onContactOwner?.(property);
     };
 
+    const iconBtnCls =
+        "w-10 h-10 shrink-0 rounded-xl border flex items-center justify-center transition-all";
+
     return (
         <div
             onClick={handleViewDetails}
-            className={`group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg border border-charcoal/5 transition-all duration-300 cursor-pointer flex flex-col ${className}`}
+            className={`group bg-white rounded-3xl overflow-hidden shadow-[0_4px_24px_-8px_rgba(21,57,100,0.10)] hover:shadow-[0_24px_48px_-16px_rgba(21,57,100,0.22)] border border-[#1E4C8C]/[0.07] hover:border-[#7CB93D]/40 transition-all duration-300 cursor-pointer ${isRow
+                    ? "flex flex-col sm:flex-row"
+                    : "flex flex-col"
+                } ${className}`}
         >
             {/* Image Slider */}
-            <div className="relative">
-                <ImageSlider images={fallbackImages} alt={title} badges={{ featured, verified, listingType }} />
+            <div
+                className={`relative ${isRow ? "shrink-0 sm:w-[290px] lg:w-[340px]" : ""}`}
+            >
+                <ImageSlider
+                    images={fallbackImages}
+                    alt={title}
+                    badges={{ featured, verified, listingType }}
+                    fill={isRow}
+                />
 
                 {/* Wishlist */}
                 <button
@@ -278,74 +299,74 @@ export default function PropertyCard({
                 >
                     <Heart
                         size={17}
-                        className={isWishlisted ? "fill-red-500 text-red-500" : "text-charcoal-deep"}
+                        className={isWishlisted ? "fill-red-500 text-red-500" : "text-[#153964]"}
                     />
                 </button>
             </div>
 
             {/* Content */}
-            <div className="p-4 sm:p-5 flex flex-col flex-1">
+            <div className={`p-4 sm:p-5 flex flex-col flex-1 ${isRow ? "sm:p-6" : ""}`}>
                 {/* Type + Price */}
                 <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-gold-dark bg-gold-light/30 px-2.5 py-1 rounded-full min-w-0 truncate">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-[#5F9424] bg-[#EAF6DE] px-2.5 py-1 rounded-full min-w-0 truncate">
                         {propertyType}
                     </span>
-                    <span className="font-display text-lg text-charcoal-deep font-semibold whitespace-nowrap shrink-0">
+                    <span className="font-display text-lg text-[#153964] font-semibold whitespace-nowrap shrink-0">
                         {formatPrice(price)}
                         {listingType === "Rent" && priceUnit ? (
-                            <span className="text-xs font-normal text-stone">/{priceUnit}</span>
+                            <span className="text-xs font-normal text-slate-500">/{priceUnit}</span>
                         ) : null}
                     </span>
                 </div>
 
                 {/* Title */}
-                <h3 className="font-display text-base sm:text-lg text-charcoal-deep font-medium leading-snug line-clamp-1">
+                <h3 className="font-display text-base sm:text-lg text-[#153964] font-medium leading-snug line-clamp-1">
                     {title}
                 </h3>
 
                 {/* Address */}
-                <p className="flex items-start gap-1.5 text-sm text-stone mt-1.5 line-clamp-1">
-                    <MapPin size={14} className="mt-0.5 shrink-0" />
+                <p className="flex items-start gap-1.5 text-sm text-slate-500 mt-1.5 line-clamp-1">
+                    <MapPin size={14} className="mt-0.5 shrink-0 text-[#7CB93D]" />
                     <span className="line-clamp-1">{address}</span>
                 </p>
 
                 {/* Stats */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-charcoal/80 mt-3 pt-3 border-t border-charcoal/5">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600 mt-3 pt-3 border-t border-[#1E4C8C]/10">
                     {area != null && (
                         <span className="flex items-center gap-1.5">
-                            <Ruler size={14} className="text-gold-dark shrink-0" />
+                            <Ruler size={14} className="text-[#6FA82C] shrink-0" />
                             {formatArea(area, areaUnit)}
                         </span>
                     )}
                     {bedrooms != null && (
                         <span className="flex items-center gap-1.5">
-                            <BedDouble size={14} className="text-gold-dark shrink-0" />
+                            <BedDouble size={14} className="text-[#6FA82C] shrink-0" />
                             {bedrooms} Bed
                         </span>
                     )}
                     {bathrooms != null && (
                         <span className="flex items-center gap-1.5">
-                            <Bath size={14} className="text-gold-dark shrink-0" />
+                            <Bath size={14} className="text-[#6FA82C] shrink-0" />
                             {bathrooms} Bath
                         </span>
                     )}
                     {parking != null && (
                         <span className="flex items-center gap-1.5">
-                            <Car size={14} className="text-gold-dark shrink-0" />
+                            <Car size={14} className="text-[#6FA82C] shrink-0" />
                             {parking} Parking
                         </span>
                     )}
                 </div>
 
                 {/* Posted by */}
-                <p className="flex items-center gap-1.5 text-xs text-stone mt-3">
-                    <User size={12} className="shrink-0" />
+                <p className="flex items-center gap-1.5 text-xs text-slate-400 mt-3">
+                    <User size={12} className="shrink-0 text-[#1E4C8C]/50" />
                     Posted by {postedBy.role}
                     {postedBy.name ? ` · ${postedBy.name}` : ""}
                 </p>
 
                 {/* Actions */}
-                <div className="mt-4 pt-4 border-t border-charcoal/5 flex items-center gap-2">
+                <div className="mt-auto pt-4 border-t border-[#1E4C8C]/10 flex items-center gap-2">
                     <button
                         type="button"
                         onClick={(e) => {
@@ -353,17 +374,45 @@ export default function PropertyCard({
                             handleViewDetails();
                         }}
                         aria-label="View details"
-                        className="flex-1 flex items-center justify-center gap-1.5 bg-charcoal-deep hover:bg-charcoal text-cream text-sm font-semibold rounded-xl px-3 py-2.5 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#153964] to-[#1E4C8C] hover:from-[#0F2D52] hover:to-[#153964] text-white text-sm font-semibold rounded-xl px-3 py-2.5 transition-all shadow-[0_6px_18px_-6px_rgba(21,57,100,0.45)]"
                     >
                         <Eye size={15} />
                         View Details
                     </button>
 
+                    {onContactOwner && (
+                        <button
+                            type="button"
+                            onClick={handleContactOwner}
+                            aria-label="Contact owner"
+                            title="Contact owner"
+                            className={`${iconBtnCls} bg-[#F7FAFC] border-[#1E4C8C]/10 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] hover:bg-[#EAF6DE]`}
+                        >
+                            <MessageSquare size={16} />
+                        </button>
+                    )}
+
+                    {onToggleCompare && (
+                        <button
+                            type="button"
+                            onClick={handleCompare}
+                            aria-label={isCompared ? "Remove from compare" : "Add to compare"}
+                            aria-pressed={isCompared}
+                            title="Compare"
+                            className={`${iconBtnCls} ${isCompared
+                                    ? "bg-[#7CB93D] border-[#7CB93D] text-white shadow-[0_4px_14px_-4px_rgba(124,185,61,0.65)]"
+                                    : "bg-[#F7FAFC] border-[#1E4C8C]/10 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] hover:bg-[#EAF6DE]"
+                                }`}
+                        >
+                            <GitCompare size={16} />
+                        </button>
+                    )}
+
                     <button
                         type="button"
                         onClick={handleShare}
                         aria-label="Share property"
-                        className="w-10 h-10 shrink-0 rounded-xl bg-cream-deep hover:bg-stone/15 text-charcoal-deep flex items-center justify-center transition-colors"
+                        className={`${iconBtnCls} bg-[#F7FAFC] border-[#1E4C8C]/10 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] hover:bg-[#EAF6DE]`}
                     >
                         <Share2 size={16} />
                     </button>
@@ -372,4 +421,3 @@ export default function PropertyCard({
         </div>
     );
 }
-

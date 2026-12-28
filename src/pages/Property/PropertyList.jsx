@@ -10,6 +10,7 @@ import {
     ChevronRight,
     X,
     SearchX,
+    GitCompare,
 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import SEO from '../../components/Contact/SEO';
@@ -21,6 +22,8 @@ import API from '../../services/api';
 import propertyService from '../../services/property.service';
 import { useWishlist } from '../../context/WishlistContext';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import { formatPrice } from '../../utils/formatPrice';
+import useDebouncedInput from '../../hooks/useDebouncedInput';
 
 // ============================================================
 // Helpers
@@ -127,6 +130,33 @@ const SORT_OPTIONS = [
     { value: 'area_high', label: 'Area: Largest First' },
 ];
 
+// Hero background — ultra-luxury property (same asset family used in staticData).
+const HERO_IMAGE =
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80';
+
+// Rows rendered in the compare modal (side-by-side columns).
+const COMPARE_ROWS = [
+    {
+        label: 'Price',
+        get: (p) =>
+            formatPrice(p.price) +
+            (p.listingType === 'Rent' && p.priceUnit ? `/${p.priceUnit}` : ''),
+    },
+    { label: 'Type', get: (p) => p.propertyType || '—' },
+    {
+        label: 'Listing',
+        get: (p) => (p.listingType === 'Rent' ? 'For Rent' : 'For Sale'),
+    },
+    { label: 'Bedrooms', get: (p) => p.bedrooms ?? '—' },
+    { label: 'Bathrooms', get: (p) => p.bathrooms ?? '—' },
+    { label: 'Parking', get: (p) => p.parking ?? '—' },
+    {
+        label: 'Area',
+        get: (p) => (p.area != null ? `${p.area} ${p.areaUnit || 'sq.ft'}` : '—'),
+    },
+    { label: 'Posted by', get: (p) => p.postedBy?.role || '—' },
+];
+
 // ============================================================
 // Pagination
 // ============================================================
@@ -210,12 +240,13 @@ export default function PropertyList() {
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const [typeOptions, setTypeOptions] = useState([]);
     const [compareList, setCompareList] = useState([]);
+    const [compareMap, setCompareMap] = useState({}); // id → card object (survives pagination)
+    const [compareOpen, setCompareOpen] = useState(false);
     const [keywordDraft, setKeywordDraft] = useState('');
 
     // Filters are DERIVED from the URL, so they stay in sync with the address
     // bar, browser back/forward, and externally shared links.
     const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
-    const page = parseInt(searchParams.get('page') || '1', 10);
     const activeCount = countActiveFilters(filters) + (filters.sort !== 'relevance' ? 1 : 0);
 
     // Keep the keyword input in sync with the URL.
@@ -283,6 +314,12 @@ export default function PropertyList() {
         [applyFilters, keywordDraft]
     );
 
+    // Hero "City or locality" input — commits after a pause instead of
+    // firing an API request on every keystroke.
+    const [locDraft, setLocDraft] = useDebouncedInput(filters.location, (v) =>
+        handleFilterChange({ ...filters, location: v })
+    );
+
     const handleReset = useCallback(() => {
         setSearchParams(new URLSearchParams());
     }, [setSearchParams]);
@@ -304,7 +341,7 @@ export default function PropertyList() {
     // ---- Card action handlers ----
     const handleViewDetails = (id) => navigate(`/properties/details/${id}`);
 
-    const handleToggleCompare = (id) => {
+    const handleToggleCompare = (id, property) => {
         setCompareList((prev) => {
             if (prev.includes(id)) return prev.filter((x) => x !== id);
             if (prev.length >= 3) {
@@ -313,6 +350,9 @@ export default function PropertyList() {
             }
             return [...prev, id];
         });
+        // Keep the full card object so the tray/modal can still render it
+        // after the user navigates to another results page.
+        if (property) setCompareMap((m) => ({ ...m, [id]: property }));
     };
 
     const handleShare = (property) => {
@@ -322,6 +362,23 @@ export default function PropertyList() {
     };
 
     const handleContactOwner = (property) => navigate(`/properties/details/${property.id}`);
+
+    const compareItems = compareList.map((id) => compareMap[id]).filter(Boolean);
+
+    // Compare modal — Esc closes, background scroll locked while open.
+    useEffect(() => {
+        if (!compareOpen) return undefined;
+        const onKey = (e) => {
+            if (e.key === 'Escape') setCompareOpen(false);
+        };
+        window.addEventListener('keydown', onKey);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [compareOpen]);
 
     // ---- Derived display values ----
     const startIdx = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
@@ -425,6 +482,17 @@ export default function PropertyList() {
 
                 {/* ================= Hero ================= */}
                 <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2D52] via-[#153964] via-45% to-[#1E4C8C] text-white">
+                    {/* Background photo + darkening wash (kenburns) */}
+                    <img
+                        src={HERO_IMAGE}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover kenburns-active"
+                    />
+                    <div
+                        className="absolute inset-0 bg-gradient-to-br from-[#0F2D52]/95 via-[#153964]/90 to-[#1E4C8C]/82"
+                        aria-hidden
+                    />
                     {/* Decorative orbs */}
                     <div className="absolute -top-32 -right-20 w-[420px] h-[420px] rounded-full bg-[#7CB93D]/25 blur-[100px]" aria-hidden />
                     <div className="absolute -bottom-40 -left-24 w-[460px] h-[460px] rounded-full bg-[#33425C]/60 blur-[110px]" aria-hidden />
@@ -489,10 +557,8 @@ export default function PropertyList() {
                                 />
                                 <input
                                     type="text"
-                                    value={filters.location}
-                                    onChange={(e) =>
-                                        handleFilterChange({ ...filters, location: e.target.value })
-                                    }
+                                    value={locDraft}
+                                    onChange={(e) => setLocDraft(e.target.value)}
                                     placeholder="City or locality"
                                     className="w-full bg-transparent border-none rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
                                 />
@@ -727,6 +793,7 @@ export default function PropertyList() {
                                         >
                                             <PropertyCard
                                                 property={property}
+                                                variant={viewMode === 'list' ? 'row' : 'grid'}
                                                 isWishlisted={isWishlisted(property.id)}
                                                 isCompared={compareList.includes(property.id)}
                                                 onToggleWishlist={toggleWishlist}
@@ -734,7 +801,11 @@ export default function PropertyList() {
                                                 onViewDetails={handleViewDetails}
                                                 onContactOwner={handleContactOwner}
                                                 onShare={handleShare}
-                                                className="h-full hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-16px_rgba(21,57,100,0.22)] hover:border-[#7CB93D]/40"
+                                                className={
+                                                    viewMode === 'list'
+                                                        ? 'hover:border-[#7CB93D]/40'
+                                                        : 'h-full hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-16px_rgba(21,57,100,0.22)] hover:border-[#7CB93D]/40'
+                                                }
                                             />
                                         </div>
                                     ))}
@@ -754,22 +825,159 @@ export default function PropertyList() {
                 </div>
             </div>
 
+            {/* ================= Compare tray ================= */}
+            {compareList.length > 0 && (
+                <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+                    <div className="pointer-events-auto flex items-center gap-2.5 sm:gap-3 bg-white/95 backdrop-blur-xl border border-[#1E4C8C]/15 rounded-2xl shadow-[0_24px_60px_-16px_rgba(21,57,100,0.4)] pl-3 pr-3 py-2.5 max-w-full">
+                        <span className="hidden sm:flex items-center gap-1.5 text-[13px] font-bold text-[#153964] pr-2.5 mr-0.5 border-r border-[#1E4C8C]/10 shrink-0">
+                            <GitCompare size={16} className="text-[#6FA82C]" />
+                            {compareList.length}/3
+                        </span>
+                        {compareItems.map((p) => (
+                            <span key={p.id} className="relative shrink-0">
+                                <img
+                                    src={p.images?.[0] || PLACEHOLDER}
+                                    alt=""
+                                    className="w-11 h-11 rounded-lg object-cover border border-[#1E4C8C]/10"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => handleToggleCompare(p.id)}
+                                    aria-label="Remove from compare"
+                                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#153964] text-white flex items-center justify-center hover:bg-[#A1463F] transition-colors shadow-sm"
+                                >
+                                    <X size={11} />
+                                </button>
+                            </span>
+                        ))}
+                        <button
+                            type="button"
+                            onClick={() => setCompareOpen(true)}
+                            disabled={compareItems.length < 2}
+                            className="bg-gradient-to-r from-[#7CB93D] to-[#6FA82C] hover:from-[#6FA82C] hover:to-[#5F9424] text-white text-sm font-bold rounded-xl px-4 sm:px-5 py-2.5 transition-all shadow-[0_8px_22px_-6px_rgba(124,185,61,0.6)] disabled:opacity-45 disabled:shadow-none active:scale-[0.97] shrink-0"
+                        >
+                            Compare
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setCompareList([])}
+                            className="text-[13px] font-semibold text-slate-500 hover:text-[#A1463F] transition-colors shrink-0 px-1"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* ================= Compare modal ================= */}
+            {compareOpen && compareItems.length >= 2 && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Compare properties"
+                >
+                    <div
+                        className="absolute inset-0 bg-[#0F2D52]/70 backdrop-blur-sm"
+                        onClick={() => setCompareOpen(false)}
+                    />
+                    <div className="relative bg-white rounded-3xl w-full max-w-4xl max-h-[86vh] overflow-y-auto shadow-[0_40px_100px_-24px_rgba(15,45,82,0.5)]">
+                        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-[#1E4C8C]/10 px-5 sm:px-6 py-4 flex items-center justify-between gap-3 rounded-t-3xl">
+                            <div className="min-w-0">
+                                <h3 className="font-display text-lg sm:text-xl text-[#153964] font-medium">
+                                    Compare Properties
+                                </h3>
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Side-by-side view of {compareItems.length} shortlisted
+                                    properties
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setCompareOpen(false)}
+                                aria-label="Close compare"
+                                className="w-9 h-9 shrink-0 rounded-full bg-[#F7FAFC] hover:bg-[#EAF1FB] border border-[#1E4C8C]/10 flex items-center justify-center text-[#1E4C8C] transition-colors"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="p-4 sm:p-6 overflow-x-auto">
+                            <div
+                                className="min-w-[540px]"
+                                style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: `130px repeat(${compareItems.length}, minmax(170px, 1fr))`,
+                                }}
+                            >
+                                {/* Header: images + titles */}
+                                <div className="p-3" />
+                                {compareItems.map((p) => (
+                                    <div key={`h-${p.id}`} className="p-3">
+                                        <div className="relative rounded-2xl overflow-hidden aspect-[4/3] mb-2.5 bg-[#EAF1FB]">
+                                            <img
+                                                src={p.images?.[0] || PLACEHOLDER}
+                                                alt={p.title}
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleCompare(p.id)}
+                                                aria-label="Remove from compare"
+                                                className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 hover:bg-white text-[#153964] flex items-center justify-center shadow-sm transition-colors"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        </div>
+                                        <p
+                                            className="text-sm font-semibold text-[#153964] leading-snug line-clamp-2"
+                                            title={p.title}
+                                        >
+                                            {p.title}
+                                        </p>
+                                    </div>
+                                ))}
+
+                                {/* Data rows */}
+                                {COMPARE_ROWS.map((row, i) => (
+                                    <React.Fragment key={row.label}>
+                                        <div
+                                            className={`px-3 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 ${i % 2 ? 'bg-[#F7FAFC]' : ''}`}
+                                        >
+                                            {row.label}
+                                        </div>
+                                        {compareItems.map((p) => (
+                                            <div
+                                                key={`${row.label}-${p.id}`}
+                                                className={`px-3 py-3 text-sm font-medium text-slate-700 ${i % 2 ? 'bg-[#F7FAFC]' : ''}`}
+                                            >
+                                                {row.get(p)}
+                                            </div>
+                                        ))}
+                                    </React.Fragment>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* ================= Mobile filter drawer ================= */}
             {isMobileFilterOpen && (
                 <div className="fixed inset-0 z-50 flex lg:hidden">
                     <div
-                        className="flex-1 bg-charcoal-deep/60 backdrop-blur-sm"
+                        className="flex-1 bg-[#0F2D52]/60 backdrop-blur-sm"
                         onClick={() => setIsMobileFilterOpen(false)}
                     />
-                    <div className="relative ml-auto w-full max-w-sm h-full bg-cream shadow-2xl overflow-y-auto">
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-charcoal/8 bg-white sticky top-0 z-10">
-                            <h2 className="font-display text-lg text-charcoal-deep font-medium">
+                    <div className="relative ml-auto w-full max-w-sm h-full bg-[#F7FAFC] shadow-2xl overflow-y-auto">
+                        <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E4C8C]/10 bg-white sticky top-0 z-10">
+                            <h2 className="font-display text-lg text-[#153964] font-medium">
                                 Refine Search
                             </h2>
                             <button
                                 onClick={() => setIsMobileFilterOpen(false)}
                                 aria-label="Close filters"
-                                className="w-9 h-9 rounded-full bg-cream-deep flex items-center justify-center text-charcoal-soft hover:bg-gold-pale transition-colors"
+                                className="w-9 h-9 rounded-full bg-[#F7FAFC] border border-[#1E4C8C]/10 flex items-center justify-center text-slate-500 hover:bg-[#EAF1FB] hover:text-[#1E4C8C] transition-colors"
                             >
                                 <X size={18} />
                             </button>
