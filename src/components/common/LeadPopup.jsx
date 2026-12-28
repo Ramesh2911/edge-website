@@ -1,57 +1,29 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { X, Check } from "lucide-react";
 import leadService, { createBuyerRequirement } from "../../services/lead.service";
-import settingService from "../../services/setting.service";
 
 const POPUP_DELAY_MS = 8000;
+const HEADING = "Find your dream Property";
 
 export default function LeadPopup() {
-  const STAGE1_HEADING = "Find your dream Property";
-
   const [visible, setVisible] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [heading, setHeading] = useState(STAGE1_HEADING);
-  const [newsletterHeading, setNewsletterHeading] = useState("Subscribe to our Newsletter");
-  const newsletterHeadingRef = useRef(newsletterHeading);
-  useEffect(() => {
-    newsletterHeadingRef.current = newsletterHeading;
-  }, [newsletterHeading]);
   const [form, setForm] = useState({
     name: "",
     phone: "",
     email: "",
   });
 
-  // Stage-2 heading from admin site settings
-  useEffect(() => {
-    let alive = true;
-    settingService
-      .getPublic()
-      .then((res) => {
-        const data = res?.data?.data || res?.data || {};
-        if (alive && data.popup_heading) setNewsletterHeading(data.popup_heading);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  // Delayed show (less aggressive), stage-1 → stage-2 heading swap with fade
+  // Delayed show (less aggressive) — heading stays fixed
   useEffect(() => {
     const shown = sessionStorage.getItem("lead_popup_shown");
     if (shown) return undefined;
     const show = setTimeout(() => setVisible(true), POPUP_DELAY_MS);
-    const swap = setTimeout(() => {
-      setHeading((h) => (h === STAGE1_HEADING ? newsletterHeadingRef.current : h));
-    }, POPUP_DELAY_MS + 2500);
     return () => {
       clearTimeout(show);
-      clearTimeout(swap);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleChange = (e) => {
@@ -135,8 +107,8 @@ export default function LeadPopup() {
                 <span className="block text-xs font-semibold tracking-[0.2em] text-[#6FA82C] uppercase mb-1.5">
                   Get in touch
                 </span>
-                <h2 key={heading} className="font-display text-2xl text-[#1E4C8C] lead-heading-fade">
-                  {heading}
+                <h2 className="font-display text-2xl text-[#1E4C8C] lead-heading-fade">
+                  {HEADING}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1.5">
                   Tell us what you're looking for and we'll get back to you.
