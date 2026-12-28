@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import {
@@ -22,6 +22,8 @@ import {
     ChevronLeft,
     ChevronRight,
     LineChart,
+    X,
+    Maximize2,
 } from 'lucide-react';
 import usePageContent from '../../hooks/usePageContent';
 import footerService from '../../services/footer.service';
@@ -163,6 +165,16 @@ const DEFAULT_TEAM =
 const DEFAULT_TESTIMONIALS =
     'Edge Realty made purchasing our coastal estate smooth beyond expectation. Their market foresight and discretion are completely unmatched. | Marcus & Eleanor Vance | Estate Buyers\nAs an NRI investor, I needed a team I could trust blindly. Their data reports and virtual tours made closing remotely effortless. | Priya Sharma | Property Investor\nFrom shortlist to handover, every step was transparent. The concierge team even handled our interiors. Truly end-to-end service. | James Okafor | First-time Homeowner';
 
+/** "Sarah Jenkins" → "SJ" (image-error fallback for team/testimonial avatars). */
+const initialsOf = (name) =>
+    String(name || '')
+        .split(/\s+/)
+        .map((w) => w[0] || '')
+        .filter(Boolean)
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+
 /** Newline-separated non-empty trimmed lines (blank/whitespace-only skipped). */
 const lineItems = (raw, fallback) =>
     String(raw || fallback || '')
@@ -241,10 +253,19 @@ export const HeroBanner = () => {
             <img
                 src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80"
                 alt="Luxury residence"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover kenburns-active"
             />
         </div>
         <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#153964]/95 via-[#1E4C8C]/88 to-[#1E4C8C]/65" />
+        {/* subtle dot grid for depth */}
+        <div
+            className="absolute inset-0 z-0 opacity-[0.14]"
+            style={{
+                backgroundImage:
+                    'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.5) 1px, transparent 0)',
+                backgroundSize: '26px 26px',
+            }}
+        />
         <div className="absolute -top-32 -right-32 w-[420px] h-[420px] rounded-full bg-[#8BC53F]/25 blur-3xl z-0" />
         <div className="absolute -bottom-40 -left-24 w-[380px] h-[380px] rounded-full bg-[#7CB93D]/20 blur-3xl z-0" />
 
@@ -319,14 +340,16 @@ export const HeroBanner = () => {
                 </div>
             </motion.div>
 
-            {/* Right: floating glass stat cards */}
-            <motion.div variants={fadeUp} className="hidden lg:grid gap-4">
-                <div className="grid grid-cols-2 gap-4">
+            {/* Right: floating glass stat cards (staggered entrance) */}
+            <motion.div variants={staggerContainer} className="hidden lg:flex flex-col gap-4">
+                <motion.div variants={staggerContainer} className="grid grid-cols-2 gap-4">
                     {heroStats.map((s, i) => (
-                        <div
+                        <motion.div
                             key={i}
-                            className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5"
+                            variants={fadeUp}
+                            className="relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 overflow-hidden"
                         >
+                            <span className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#8BC53F] to-transparent" />
                             <p className="font-display text-3xl text-[#8BC53F] font-semibold leading-none">
                                 <Counter
                                     to={s.to}
@@ -336,16 +359,18 @@ export const HeroBanner = () => {
                                 />
                             </p>
                             <p className="text-[11px] text-[#F7FAFC]/70 mt-2">{s.label}</p>
-                        </div>
+                        </motion.div>
                     ))}
-                </div>
+                </motion.div>
                 {highlights.map(([title, sub], i) => {
                     const Icon = HIGHLIGHT_ICONS[i % HIGHLIGHT_ICONS.length];
                     return (
-                        <div
+                        <motion.div
                             key={i}
-                            className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 flex items-center gap-4"
+                            variants={fadeUp}
+                            className="relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-5 flex items-center gap-4 overflow-hidden"
                         >
+                            <span className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#8BC53F] to-transparent" />
                             <span className="w-12 h-12 rounded-xl bg-[#8BC53F]/20 text-[#8BC53F] flex items-center justify-center shrink-0">
                                 <Icon className="w-6 h-6" />
                             </span>
@@ -355,7 +380,7 @@ export const HeroBanner = () => {
                                 </p>
                                 <p className="text-[11px] text-[#F7FAFC]/60 mt-1.5">{sub}</p>
                             </div>
-                        </div>
+                        </motion.div>
                     );
                 })}
             </motion.div>
@@ -364,7 +389,11 @@ export const HeroBanner = () => {
         {/* Scroll indicator */}
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2">
             <span className="text-[10px] tracking-[0.3em] uppercase text-white/50">Scroll</span>
-            <span className="w-px h-8 bg-gradient-to-b from-white/60 to-transparent" />
+            <motion.span
+                animate={{ opacity: [0.3, 1, 0.3] }}
+                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-px h-8 bg-gradient-to-b from-white/60 to-transparent"
+            />
         </div>
     </section>
     );
@@ -402,25 +431,29 @@ export const CompanyOverview = () => {
                     <Eyebrow>
                         {content.about_overview_eyebrow || 'Who We Are'}
                     </Eyebrow>
-                    <h2 className="font-display text-3xl sm:text-4xl text-[#1E4C8C] font-medium mb-6 leading-tight">
+                    <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.6rem] text-[#1E4C8C] font-medium mb-6 leading-tight">
                         {content.about_overview_title ||
                             'Pioneering Excellence in Luxury Real Estate'}
                     </h2>
                     {paras.map((p, i) => (
                         <p
                             key={i}
-                            className={`text-slate-600 leading-relaxed ${
-                                i < paras.length - 1 ? 'mb-4' : ''
+                            className={`leading-relaxed ${
+                                i === 0
+                                    ? 'text-slate-700 text-lg sm:text-xl font-medium mb-5'
+                                    : `text-slate-600 ${i < paras.length - 1 ? 'mb-4' : ''}`
                             }`}
                         >
                             {p}
                         </p>
                     ))}
 
-                    <ul className="mt-7 space-y-3">
+                    <ul className="mt-7 space-y-3.5">
                         {overviewList.map((t) => (
-                            <li key={t} className="flex items-start gap-2.5">
-                                <CheckCircle2 className="w-5 h-5 text-[#6FA82C] shrink-0 mt-0.5" />
+                            <li key={t} className="flex items-start gap-3">
+                                <span className="w-6 h-6 rounded-full bg-[#EAF6DE] text-[#6FA82C] flex items-center justify-center shrink-0 mt-0.5">
+                                    <CheckCircle2 className="w-4 h-4" />
+                                </span>
                                 <span className="text-slate-600 text-sm leading-relaxed">{t}</span>
                             </li>
                         ))}
@@ -448,14 +481,14 @@ export const CompanyOverview = () => {
 
                 {/* Image collage */}
                 <div className="relative">
-                    <div className="absolute -top-4 -left-4 w-28 h-28 rounded-2xl bg-[#EAF6DE] border border-[#8BC53F]/40" />
+                    <div className="absolute -top-5 -left-5 w-32 h-32 rounded-3xl border-2 border-[#8BC53F]/40 hidden sm:block" />
                     <img
                         src={
                             content.about_overview_img1 ||
                             'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&q=80'
                         }
                         alt="Modern Office"
-                        className="relative rounded-2xl shadow-lift object-cover h-[18rem] sm:h-[26rem] w-full"
+                        className="relative rounded-3xl shadow-lift object-cover h-[18rem] sm:h-[26rem] w-full"
                     />
                     <img
                         src={
@@ -463,9 +496,24 @@ export const CompanyOverview = () => {
                             'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&q=80'
                         }
                         alt="Team meeting"
-                        className="absolute -bottom-8 -left-6 w-40 h-32 object-cover rounded-xl border-4 border-white shadow-lift hidden sm:block"
+                        className="absolute -bottom-8 -left-6 w-40 h-32 object-cover rounded-2xl border-4 border-white shadow-lift hidden sm:block"
                     />
-                    <div className="absolute -bottom-6 right-4 sm:right-6 bg-white rounded-2xl border border-[#1E4C8C]/10 shadow-lift px-5 py-4 flex items-center gap-3">
+                    {overviewStats[2] && (
+                        <div className="absolute -top-6 right-4 sm:right-6 bg-gradient-to-br from-[#153964] to-[#1E4C8C] rounded-2xl shadow-lift px-5 py-3.5 hidden sm:block">
+                            <p className="font-display text-2xl text-[#8BC53F] font-semibold leading-none">
+                                <Counter
+                                    to={overviewStats[2].to}
+                                    decimals={overviewStats[2].decimals || 0}
+                                    prefix={overviewStats[2].prefix || ''}
+                                    suffix={overviewStats[2].suffix || ''}
+                                />
+                            </p>
+                            <p className="text-[11px] text-white/70 mt-1">
+                                {overviewStats[2].label}
+                            </p>
+                        </div>
+                    )}
+                    <div className="absolute -bottom-6 right-4 sm:right-6 bg-white/95 backdrop-blur rounded-2xl border border-[#1E4C8C]/10 shadow-lift px-5 py-4 flex items-center gap-3">
                         <span className="w-11 h-11 rounded-xl bg-[#EAF6DE] text-[#6FA82C] flex items-center justify-center">
                             <Award className="w-5 h-5" />
                         </span>
@@ -491,16 +539,20 @@ export const CompanyOverview = () => {
             >
                 <motion.div
                     variants={fadeUp}
-                    className="group relative bg-[#F7FAFC] p-8 rounded-2xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
+                    className="group relative bg-gradient-to-br from-[#153964] to-[#1E4C8C] text-white p-8 rounded-3xl overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
                 >
-                    <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#7CB93D] to-transparent w-0 group-hover:w-full transition-all duration-500" />
-                    <div className="w-12 h-12 bg-[#EAF6DE] text-[#6FA82C] rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
+                    <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#8BC53F] to-transparent" />
+                    <Target
+                        className="absolute -right-5 -bottom-5 w-36 h-36 text-white/[0.06]"
+                        strokeWidth={1}
+                    />
+                    <div className="relative w-12 h-12 bg-[#8BC53F]/20 text-[#8BC53F] rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#8BC53F] group-hover:text-[#153964] transition-colors">
                         <Target className="w-6 h-6" />
                     </div>
-                    <h3 className="font-display text-2xl text-[#1E4C8C] font-medium mb-3">
+                    <h3 className="relative font-display text-2xl font-medium mb-3">
                         {content.about_mission_title || 'Our Mission'}
                     </h3>
-                    <p className="text-slate-600 leading-relaxed">
+                    <p className="relative text-[#F7FAFC]/75 leading-relaxed">
                         {content.about_mission ||
                             'To empower clients through transparent data, exceptional advisory services and a seamless digital platform that makes acquiring premier property simple and gratifying.'}
                     </p>
@@ -508,16 +560,20 @@ export const CompanyOverview = () => {
 
                 <motion.div
                     variants={fadeUp}
-                    className="group relative bg-[#F7FAFC] p-8 rounded-2xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
+                    className="group relative bg-[#F7FAFC] p-8 rounded-3xl border border-[#8BC53F]/25 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
                 >
-                    <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#7CB93D] to-transparent w-0 group-hover:w-full transition-all duration-500" />
-                    <div className="w-12 h-12 bg-[#EAF6DE] text-[#6FA82C] rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
+                    <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#7CB93D] to-transparent" />
+                    <Eye
+                        className="absolute -right-5 -bottom-5 w-36 h-36 text-[#7CB93D]/10"
+                        strokeWidth={1}
+                    />
+                    <div className="relative w-12 h-12 bg-[#EAF6DE] text-[#6FA82C] rounded-xl flex items-center justify-center mb-6 group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
                         <Eye className="w-6 h-6" />
                     </div>
-                    <h3 className="font-display text-2xl text-[#1E4C8C] font-medium mb-3">
+                    <h3 className="relative font-display text-2xl text-[#1E4C8C] font-medium mb-3">
                         {content.about_vision_title || 'Our Vision'}
                     </h3>
-                    <p className="text-slate-600 leading-relaxed">
+                    <p className="relative text-slate-600 leading-relaxed">
                         {content.about_vision ||
                             'To set the global benchmark for integrity, luxury branding and prop-tech innovation in the real estate sector for generations to come.'}
                     </p>
@@ -552,11 +608,11 @@ export const StatsAndValue = () => {
                 whileInView="visible"
                 viewport={{ once: true, margin: '-80px' }}
                 variants={staggerContainer}
-                className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-16 border-b border-white/10 text-center"
+                className="grid grid-cols-2 md:grid-cols-4 gap-8 md:divide-x md:divide-white/10 pb-16 border-b border-white/10 text-center"
             >
                 {stats.map((s, idx) => (
                     <motion.div key={idx} variants={fadeUp}>
-                        <div className="font-display text-3xl sm:text-4xl md:text-5xl text-[#8BC53F] mb-2 font-semibold">
+                        <div className="font-display text-3xl sm:text-4xl md:text-5xl mb-2 font-semibold bg-gradient-to-r from-[#8BC53F] via-[#B8E27E] to-[#EAF6DE] bg-clip-text text-transparent">
                             <Counter
                                 to={s.to}
                                 decimals={s.decimals || 0}
@@ -596,11 +652,17 @@ export const StatsAndValue = () => {
                             <motion.div
                                 key={idx}
                                 variants={fadeUp}
-                                className="group bg-white/5 hover:bg-white/10 backdrop-blur-sm p-7 rounded-2xl border border-white/10 hover:border-[#8BC53F]/40 transition-all"
+                                className="group relative bg-white/5 hover:bg-white/10 backdrop-blur-sm p-7 rounded-2xl border border-white/10 hover:border-[#8BC53F]/40 transition-all overflow-hidden"
                             >
-                                <span className="w-12 h-12 rounded-xl bg-[#8BC53F]/15 text-[#8BC53F] flex items-center justify-center mb-5 group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
-                                    <Icon className="w-6 h-6" />
-                                </span>
+                                <span className="absolute top-0 left-0 h-1 w-0 bg-[#8BC53F] group-hover:w-full transition-all duration-500" />
+                                <div className="flex items-start justify-between mb-5">
+                                    <span className="w-12 h-12 rounded-xl bg-[#8BC53F]/15 text-[#8BC53F] flex items-center justify-center group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
+                                        <Icon className="w-6 h-6" />
+                                    </span>
+                                    <span className="font-display text-sm font-semibold text-white/25 group-hover:text-[#8BC53F]/70 transition-colors">
+                                        {String(idx + 1).padStart(2, '0')}
+                                    </span>
+                                </div>
                                 <h3 className="font-display text-xl font-medium mb-2">
                                     {title}
                                 </h3>
@@ -637,12 +699,13 @@ export const Milestones = () => {
             />
 
             <div className="relative">
-                {/* Center line (desktop) */}
-                <div className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-[#1E4C8C]/20 to-transparent" />
+                {/* Center gradient line (desktop) */}
+                <div className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-2 bottom-2 w-px bg-gradient-to-b from-[#7CB93D]/50 via-[#1E4C8C]/30 to-[#7CB93D]/50" />
 
-                <div className="space-y-8 lg:space-y-0">
+                <div className="space-y-6 lg:space-y-0">
                     {milestones.map(([year, title, desc], idx) => {
                         const isLeft = idx % 2 === 0;
+                        const isLast = idx === milestones.length - 1;
                         return (
                             <motion.div
                                 key={idx}
@@ -650,31 +713,36 @@ export const Milestones = () => {
                                 whileInView="visible"
                                 viewport={{ once: true, margin: '-80px' }}
                                 variants={fadeUp}
-                                className={`relative lg:grid lg:grid-cols-2 lg:gap-12 lg:mb-10 ${
-                                    isLeft ? '' : ''
-                                }`}
+                                className="relative lg:grid lg:grid-cols-2 lg:gap-14 lg:mb-8"
                             >
-                                {/* Dot on the line */}
-                                <span className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-6 w-4 h-4 rounded-full bg-[#7CB93D] ring-4 ring-[#FBF7EF]" />
+                                {/* Node on the line */}
+                                <span className="hidden lg:block absolute left-1/2 -translate-x-1/2 top-8 w-4 h-4 rounded-full bg-[#7CB93D] ring-4 ring-[#FBF7EF] z-10" />
 
                                 <div
                                     className={`${
-                                        isLeft ? 'lg:text-right lg:pr-14' : 'lg:col-start-2 lg:pl-14'
-                                    } pl-10 lg:pl-0 relative`}
+                                        isLeft ? 'lg:col-start-1' : 'lg:col-start-2'
+                                    } pl-9 lg:pl-0 relative`}
                                 >
-                                    {/* Mobile line + dot */}
-                                    <span className="lg:hidden absolute left-0 top-1.5 w-3 h-3 rounded-full bg-[#7CB93D]" />
-                                    <span className="lg:hidden absolute left-[5px] top-5 bottom-[-2rem] w-px bg-[#1E4C8C]/15" />
+                                    {/* Mobile rail + dot */}
+                                    <span className="lg:hidden absolute left-0 top-2 w-3 h-3 rounded-full bg-[#7CB93D] ring-2 ring-white" />
+                                    {!isLast && (
+                                        <span className="lg:hidden absolute left-[6px] top-6 bottom-[-1.75rem] w-px bg-[#1E4C8C]/15" />
+                                    )}
 
-                                    <span className="inline-block font-display text-2xl text-[#7CB93D] font-semibold">
-                                        {year}
-                                    </span>
-                                    <h3 className="font-display text-xl text-[#1E4C8C] font-medium mt-1.5 mb-2">
-                                        {title}
-                                    </h3>
-                                    <p className="text-slate-600 text-sm leading-relaxed max-w-sm lg:max-w-none inline-block">
-                                        {desc}
-                                    </p>
+                                    <div className="group bg-white rounded-2xl border border-[#1E4C8C]/10 p-6 shadow-card hover:shadow-lift hover:-translate-y-1 transition-all">
+                                        <div className="flex items-baseline gap-3 mb-2">
+                                            <span className="font-display text-3xl text-[#7CB93D] font-semibold leading-none">
+                                                {year}
+                                            </span>
+                                            <span className="flex-1 h-px bg-gradient-to-r from-[#7CB93D]/40 to-transparent" />
+                                        </div>
+                                        <h3 className="font-display text-xl text-[#1E4C8C] font-medium mt-1.5 mb-2">
+                                            {title}
+                                        </h3>
+                                        <p className="text-slate-600 text-sm leading-relaxed">
+                                            {desc}
+                                        </p>
+                                    </div>
                                 </div>
                             </motion.div>
                         );
@@ -713,20 +781,26 @@ export const ServicesAndJourney = () => {
                 className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6"
             >
                 {steps.map(([title, desc], idx) => (
-                    <motion.div
-                        key={idx}
-                        variants={fadeUp}
-                        className="group bg-[#FBF7EF] p-7 rounded-2xl border border-[#1E4C8C]/5 relative overflow-hidden hover:shadow-lift hover:-translate-y-1 hover:bg-white transition-all"
-                    >
-                        <span className="absolute top-0 left-0 h-1 w-0 bg-[#7CB93D] group-hover:w-full transition-all duration-500" />
-                        <span className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#EAF1FB] text-[#1E4C8C] font-display text-lg font-semibold mb-5 group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
-                            {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <h3 className="font-display text-xl text-[#1E4C8C] font-medium mb-2">
-                            {title}
-                        </h3>
-                        <p className="text-slate-600 text-sm leading-relaxed">{desc}</p>
-                    </motion.div>
+                    <div key={idx} className="relative h-full">
+                        <motion.div
+                            variants={fadeUp}
+                            className="group h-full bg-[#FBF7EF] p-7 rounded-2xl border border-[#1E4C8C]/5 relative overflow-hidden hover:shadow-lift hover:-translate-y-1 hover:bg-white transition-all"
+                        >
+                            <span className="absolute top-0 left-0 h-1 w-0 bg-[#7CB93D] group-hover:w-full transition-all duration-500" />
+                            <span className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#EAF1FB] text-[#1E4C8C] font-display text-lg font-semibold mb-5 group-hover:bg-[#7CB93D] group-hover:text-white transition-colors">
+                                {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <h3 className="font-display text-xl text-[#1E4C8C] font-medium mb-2">
+                                {title}
+                            </h3>
+                            <p className="text-slate-600 text-sm leading-relaxed">{desc}</p>
+                        </motion.div>
+                        {idx < steps.length - 1 && (
+                            <span className="hidden lg:flex absolute -right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#7CB93D] text-white items-center justify-center shadow-card z-10">
+                                <ChevronRight className="w-4 h-4" />
+                            </span>
+                        )}
+                    </div>
                 ))}
             </motion.div>
         </div>
@@ -747,6 +821,25 @@ const gallerySpan = (idx) => {
 export const OfficeGallery = () => {
     const content = usePageContent();
     const gallery = parseRows(content.about_gallery, 2, DEFAULT_GALLERY);
+    const [lb, setLb] = useState(null); // lightbox index
+
+    // Keyboard nav + body scroll lock while lightbox is open
+    useEffect(() => {
+        if (lb === null) return undefined;
+        const onKey = (e) => {
+            if (e.key === 'Escape') setLb(null);
+            else if (e.key === 'ArrowRight') setLb((i) => (i + 1) % gallery.length);
+            else if (e.key === 'ArrowLeft') setLb((i) => (i - 1 + gallery.length) % gallery.length);
+        };
+        window.addEventListener('keydown', onKey);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [lb, gallery.length]);
+
     return (
     <section className="py-16 sm:py-24 bg-[#FBF7EF]">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
@@ -764,13 +857,16 @@ export const OfficeGallery = () => {
                 whileInView="visible"
                 viewport={{ once: true, margin: '-80px' }}
                 variants={staggerContainer}
-                className="grid grid-cols-2 sm:grid-cols-4 gap-4 auto-rows-[180px] sm:auto-rows-[200px]"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 auto-rows-[160px] sm:auto-rows-[210px]"
             >
                 {gallery.map(([src, label], idx) => (
-                    <motion.figure
+                    <motion.button
                         key={idx}
+                        type="button"
                         variants={fadeUp}
-                        className={`group relative overflow-hidden rounded-2xl ${gallerySpan(idx)}`}
+                        onClick={() => setLb(idx)}
+                        aria-label={`View ${label}`}
+                        className={`group relative overflow-hidden rounded-3xl cursor-zoom-in text-left ${gallerySpan(idx)}`}
                     >
                         <img
                             src={resolveImageUrl(src)}
@@ -779,12 +875,83 @@ export const OfficeGallery = () => {
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#153964]/80 via-transparent to-transparent opacity-70 group-hover:opacity-90 transition-opacity" />
-                        <figcaption className="absolute bottom-4 left-4 text-white font-display text-lg drop-shadow">
+                        <span className="absolute bottom-4 left-4 right-4 text-white font-display text-lg drop-shadow translate-y-1 opacity-90 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
                             {label}
-                        </figcaption>
-                    </motion.figure>
+                        </span>
+                        <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/20 backdrop-blur border border-white/30 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <Maximize2 className="w-4 h-4" />
+                        </span>
+                    </motion.button>
                 ))}
             </motion.div>
+
+            {/* Lightbox */}
+            {lb !== null && gallery[lb] && (
+                <div
+                    className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 lb-fade"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={gallery[lb][1]}
+                    onClick={() => setLb(null)}
+                >
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setLb(null);
+                        }}
+                        aria-label="Close gallery"
+                        className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition-colors"
+                    >
+                        <X className="w-5 h-5" />
+                    </button>
+
+                    {gallery.length > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLb((i) => (i - 1 + gallery.length) % gallery.length);
+                                }}
+                                aria-label="Previous image"
+                                className="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition-colors"
+                            >
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLb((i) => (i + 1) % gallery.length);
+                                }}
+                                aria-label="Next image"
+                                className="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition-colors"
+                            >
+                                <ChevronRight className="w-5 h-5" />
+                            </button>
+                        </>
+                    )}
+
+                    <div
+                        className="max-w-5xl w-full flex flex-col items-center gap-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <img
+                            src={resolveImageUrl(gallery[lb][0])}
+                            alt={gallery[lb][1]}
+                            className="max-h-[78vh] w-auto max-w-full object-contain rounded-2xl shadow-2xl"
+                        />
+                        <div className="flex items-center gap-4 text-white/80 text-sm">
+                            <span>{gallery[lb][1]}</span>
+                            <span className="w-1 h-1 rounded-full bg-white/40" />
+                            <span>
+                                {lb + 1} / {gallery.length}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     </section>
     );
@@ -799,6 +966,10 @@ const SOCIALS = ['IN', 'X', 'IG', 'F'];
 export const TeamSection = () => {
     const content = usePageContent();
     const team = parseRows(content.about_team, 3, DEFAULT_TEAM);
+    const [imgErr, setImgErr] = useState({});
+
+    const markErr = (idx) => setImgErr((m) => ({ ...m, [idx]: true }));
+
     return (
     <section className="py-16 sm:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-5 lg:px-8">
@@ -822,40 +993,48 @@ export const TeamSection = () => {
                     <motion.div
                         key={idx}
                         variants={fadeUp}
-                        className="group overflow-hidden rounded-2xl bg-white border border-[#1E4C8C]/10 hover:shadow-lift hover:-translate-y-1.5 transition-all duration-300"
+                        className="group relative overflow-hidden rounded-3xl h-[24rem] sm:h-[26rem] bg-gradient-to-br from-[#153964] to-[#1E4C8C] border border-[#1E4C8C]/10 hover:shadow-lift hover:-translate-y-1.5 transition-all duration-300"
                     >
-                        <div className="overflow-hidden relative">
+                        {imgErr[idx] || !img ? (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="font-display text-6xl text-white/85">
+                                    {initialsOf(name)}
+                                </span>
+                            </div>
+                        ) : (
                             <img
                                 src={img}
                                 alt={name}
                                 loading="lazy"
-                                className="w-full h-72 object-cover group-hover:scale-105 transition-transform duration-500"
+                                onError={() => markErr(idx)}
+                                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#153964]/85 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0F2A4D]/95 via-[#0F2A4D]/25 to-transparent" />
 
-                            {/* Social links reveal on hover */}
-                            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-                                {SOCIALS.map((s, i) => (
-                                    <a
-                                        key={i}
-                                        href="#"
-                                        onClick={(e) => e.preventDefault()}
-                                        aria-label={`${name} on ${s}`}
-                                        className="w-8 h-8 rounded-full bg-white/20 backdrop-blur border border-white/25 text-white text-[11px] font-bold flex items-center justify-center hover:bg-[#7CB93D] transition-colors"
-                                    >
-                                        {s}
-                                    </a>
-                                ))}
-                            </div>
+                        {/* Social links reveal on hover */}
+                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                            {SOCIALS.map((s, i) => (
+                                <a
+                                    key={i}
+                                    href="#"
+                                    onClick={(e) => e.preventDefault()}
+                                    aria-label={`${name} on ${s}`}
+                                    className="w-8 h-8 rounded-full bg-white/20 backdrop-blur border border-white/30 text-white text-[11px] font-bold flex items-center justify-center hover:bg-[#7CB93D] transition-colors"
+                                >
+                                    {s}
+                                </a>
+                            ))}
                         </div>
-                        <div className="p-5">
-                            <h3 className="font-display text-lg text-[#1E4C8C] font-medium">
+
+                        <div className="absolute inset-x-0 bottom-0 p-6">
+                            <span className="block w-10 h-1 bg-[#7CB93D] rounded-full mb-3" />
+                            <h3 className="font-display text-xl sm:text-2xl text-white font-medium">
                                 {name}
                             </h3>
-                            <p className="text-[#6FA82C] text-sm font-semibold mt-1">
-                                {role}
-                            </p>
+                            <p className="text-[#8BC53F] text-sm font-semibold mt-1">{role}</p>
                         </div>
+                        <span className="absolute inset-0 rounded-3xl ring-0 ring-inset ring-[#7CB93D]/0 group-hover:ring-2 group-hover:ring-[#7CB93D]/60 transition-all pointer-events-none" />
                     </motion.div>
                 ))}
             </motion.div>
@@ -873,30 +1052,39 @@ export const Testimonials = () => {
     const testimonials = parseRows(content.about_testimonials, 3, DEFAULT_TESTIMONIALS);
     const total = testimonials.length;
     const [idx, setIdx] = useState(0);
+    const [paused, setPaused] = useState(false);
 
     useEffect(() => {
-        if (total < 2) return undefined;
+        if (total < 2 || paused) return undefined;
         const t = setInterval(() => setIdx((i) => (i + 1) % total), 6000);
         return () => clearInterval(t);
-    }, [total]);
+    }, [total, paused]);
 
     const prev = () => setIdx((i) => (i - 1 + total) % total);
     const next = () => setIdx((i) => (i + 1) % total);
 
-    const active = testimonials[idx] || testimonials[0];
+    const active = testimonials[idx] || testimonials[0] || ['', '', ''];
+    const activeInitials = initialsOf(active.name);
 
     return (
         <section className="py-16 sm:py-24 bg-[#FBF7EF] relative overflow-hidden">
-            <div className="max-w-4xl mx-auto px-5 text-center relative">
+            <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#7CB93D]/10 blur-3xl" />
+            <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#1E4C8C]/10 blur-3xl" />
+
+            <div className="max-w-3xl mx-auto px-5 relative">
                 <motion.div
                     initial="hidden"
                     whileInView="visible"
                     viewport={{ once: true, margin: '-80px' }}
                     variants={fadeUp}
                 >
-                    <Quote className="w-12 h-12 text-[#7CB93D]/30 mx-auto mb-6" />
+                    <div
+                        className="relative bg-white rounded-3xl border border-[#1E4C8C]/10 shadow-lift px-7 sm:px-12 py-10 sm:py-12 overflow-hidden"
+                        onMouseEnter={() => setPaused(true)}
+                        onMouseLeave={() => setPaused(false)}
+                    >
+                        <Quote className="absolute top-6 right-7 w-16 h-16 text-[#7CB93D]/15" />
 
-                    <div className="min-h-[220px] sm:min-h-[200px] flex flex-col justify-center">
                         <div className="flex justify-center gap-1 mb-6">
                             {[...Array(5)].map((_, i) => (
                                 <Star
@@ -905,46 +1093,65 @@ export const Testimonials = () => {
                                 />
                             ))}
                         </div>
-                        <blockquote
-                            key={idx}
-                            className="font-display text-2xl md:text-3xl text-[#1E4C8C] mb-8 leading-snug font-medium transition-opacity duration-500"
-                        >
-                            “{active.quote}”
-                        </blockquote>
-                        <cite className="not-italic text-slate-600 font-semibold block">
-                            {active.name}{' '}
-                            <span className="text-[#6FA82C]">— {active.role}</span>
-                        </cite>
-                    </div>
 
-                    {/* Controls */}
-                    <div className="flex items-center justify-center gap-4 mt-8">
-                        <button
-                            onClick={prev}
-                            aria-label="Previous testimonial"
-                            className="w-10 h-10 rounded-full border border-[#1E4C8C]/15 bg-white text-[#1E4C8C] flex items-center justify-center hover:border-[#7CB93D] hover:text-[#6FA82C] transition-colors"
-                        >
-                            <ChevronLeft className="w-5 h-5" />
-                        </button>
-                        <div className="flex gap-2">
-                            {testimonials.map((_, i) => (
-                                <button
-                                    key={i}
-                                    onClick={() => setIdx(i)}
-                                    aria-label={`Go to testimonial ${i + 1}`}
-                                    className={`h-2 rounded-full transition-all ${
-                                        i === idx ? 'w-6 bg-[#7CB93D]' : 'w-2 bg-[#1E4C8C]/20'
-                                    }`}
-                                />
-                            ))}
+                        <div className="min-h-[190px] flex flex-col justify-center text-center">
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={idx}
+                                    initial={{ opacity: 0, y: 12 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -12 }}
+                                    transition={{ duration: 0.35 }}
+                                >
+                                    <blockquote className="font-display text-xl sm:text-2xl text-[#1E4C8C] leading-snug font-medium">
+                                        “{active.quote}”
+                                    </blockquote>
+                                    <div className="flex items-center justify-center gap-3 mt-7">
+                                        <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#7CB93D] to-[#1E4C8C] text-white font-display font-semibold flex items-center justify-center text-sm shrink-0">
+                                            {activeInitials}
+                                        </span>
+                                        <div className="text-left">
+                                            <cite className="not-italic block text-sm font-bold text-slate-800">
+                                                {active.name}
+                                            </cite>
+                                            <span className="text-[#6FA82C] text-xs font-semibold">
+                                                {active.role}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            </AnimatePresence>
                         </div>
-                        <button
-                            onClick={next}
-                            aria-label="Next testimonial"
-                            className="w-10 h-10 rounded-full border border-[#1E4C8C]/15 bg-white text-[#1E4C8C] flex items-center justify-center hover:border-[#7CB93D] hover:text-[#6FA82C] transition-colors"
-                        >
-                            <ChevronRight className="w-5 h-5" />
-                        </button>
+
+                        {/* Controls */}
+                        <div className="flex items-center justify-center gap-4 mt-8">
+                            <button
+                                onClick={prev}
+                                aria-label="Previous testimonial"
+                                className="w-10 h-10 rounded-full border border-[#1E4C8C]/15 bg-white text-[#1E4C8C] flex items-center justify-center hover:border-[#7CB93D] hover:text-[#6FA82C] transition-colors"
+                            >
+                                <ChevronLeft className="w-5 h-5" />
+                            </button>
+                            <div className="flex gap-2">
+                                {testimonials.map((_, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => setIdx(i)}
+                                        aria-label={`Go to testimonial ${i + 1}`}
+                                        className={`h-2 rounded-full transition-all ${
+                                            i === idx ? 'w-6 bg-[#7CB93D]' : 'w-2 bg-[#1E4C8C]/20'
+                                        }`}
+                                    />
+                                ))}
+                            </div>
+                            <button
+                                onClick={next}
+                                aria-label="Next testimonial"
+                                className="w-10 h-10 rounded-full border border-[#1E4C8C]/15 bg-white text-[#1E4C8C] flex items-center justify-center hover:border-[#7CB93D] hover:text-[#6FA82C] transition-colors"
+                            >
+                                <ChevronRight className="w-5 h-5" />
+                            </button>
+                        </div>
                     </div>
                 </motion.div>
             </div>
@@ -974,7 +1181,14 @@ export const CTABanner = () => {
     }, []);
 
     return (
-    <section className="py-16 sm:py-24 bg-gradient-to-br from-[#153964] to-[#1E4C8C] text-white relative overflow-hidden">
+    <section className="py-16 sm:py-24 bg-[#1E4C8C] text-white relative overflow-hidden">
+        <img
+            src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-25"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#153964]/95 via-[#1E4C8C]/92 to-[#1E4C8C]/75" />
         <div className="absolute -top-24 right-1/4 w-80 h-80 rounded-full bg-[#8BC53F]/20 blur-3xl" />
         <div className="absolute -bottom-32 -left-16 w-72 h-72 rounded-full bg-white/5 blur-3xl" />
 
@@ -1017,7 +1231,7 @@ export const CTABanner = () => {
                 whileInView="visible"
                 viewport={{ once: true, margin: '-80px' }}
                 variants={fadeUp}
-                className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-8"
+                className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-8 hover:border-[#8BC53F]/40 transition-colors"
             >
                 <p className="font-display text-xl mb-6">
                     {content.about_cta_card_title || 'Reach us directly'}

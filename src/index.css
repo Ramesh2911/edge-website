@@ -161,3 +161,23 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 1px 6px rgba(30, 76, 140, 0.35);
   cursor: pointer;
 }
+
+/* About gallery lightbox */
+@keyframes lbIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lb-fade {
+  animation: lbIn 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-fade {
+    animation: none;
+  }
+}
