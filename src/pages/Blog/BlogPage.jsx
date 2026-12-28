@@ -47,6 +47,13 @@ const toPost = (p, i) => ({
   displayDate: fmtDate(p.post_date, p.date),
 });
 
+/** excerpt word-count ÷ 200 wpm → "3 min read" */
+const readMins = (t) =>
+  Math.max(1, Math.round(String(t || "").trim().split(/\s+/).filter(Boolean).length / 200));
+
+const TAG_CHIP =
+  "absolute top-3 left-3 z-10 text-[10px] font-bold uppercase tracking-wide text-[#4C7A1F] bg-[#EAF6DE]/95 backdrop-blur rounded-full px-2.5 py-1";
+
 export default function BlogPage() {
   const [posts, setPosts] = useState(() => blogPosts.map(toPost));
   const [q, setQ] = useState("");
@@ -100,7 +107,21 @@ export default function BlogPage() {
 
       {/* Hero */}
       <div className="relative overflow-hidden bg-[#153964] text-white">
-        <div className="absolute inset-0 bg-gradient-to-r from-[#153964] via-[#1E4C8C]/90 to-[#1E4C8C]/65" />
+        <img
+          src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover kenburns-active"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#153964] via-[#1E4C8C]/92 to-[#1E4C8C]/70" />
+        <div
+          className="absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.5) 1px, transparent 0)",
+            backgroundSize: "26px 26px",
+          }}
+        />
         <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#8BC53F]/20 blur-3xl" />
         <div className="absolute -bottom-32 left-10 w-96 h-96 rounded-full bg-[#6FA82C]/15 blur-3xl" />
 
@@ -117,12 +138,16 @@ export default function BlogPage() {
               <span className="text-white/90">Blog</span>
             </motion.div>
 
-            <motion.span
-              variants={fadeUp}
-              className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#8BC53F]"
-            >
-              <span className="w-8 h-px bg-[#8BC53F]" /> Insights
-            </motion.span>
+            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#8BC53F]">
+                <span className="w-8 h-px bg-[#8BC53F]" /> Insights
+              </span>
+              {!loading && (
+                <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-wide bg-white/10 border border-white/20 rounded-full px-3 py-1 text-white/80">
+                  {posts.length} Article{posts.length === 1 ? "" : "s"}
+                </span>
+              )}
+            </motion.div>
 
             <motion.h1
               variants={fadeUp}
@@ -175,6 +200,12 @@ export default function BlogPage() {
               </button>
             ))}
           </div>
+
+          {!loading && (
+            <span className="hidden lg:inline shrink-0 text-xs font-medium text-slate-500 sm:ml-auto">
+              {filtered.length} Article{filtered.length === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
       </div>
 
@@ -226,48 +257,113 @@ export default function BlogPage() {
               whileInView="visible"
               viewport={{ once: true, margin: "-60px" }}
               variants={stagger}
-              className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
             >
-              {filtered.map((post) => (
-                <motion.article key={post.id} variants={fadeUp}>
-                  <Link
-                    to={`/blog/${post.slug}`}
-                    className="group block h-full bg-white rounded-2xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
-                  >
-                    <div className={`h-52 bg-gradient-to-br ${post.gradient} relative overflow-hidden`}>
-                      <img
-                        src={post.image}
-                        alt={post.title}
-                        loading="lazy"
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
-                      <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wide text-[#4C7A1F] bg-[#EAF6DE] rounded-full px-2.5 py-1">
-                        {post.tag || "Article"}
-                      </span>
-                    </div>
+              {/* Featured post — full-width editorial card */}
+              {(() => {
+                const featured = filtered[0];
+                const rest = filtered.slice(1);
+                return (
+                  <>
+                    <motion.div variants={fadeUp} className="mb-8">
+                      <Link
+                        to={`/blog/${featured.slug}`}
+                        className="group grid lg:grid-cols-[1.1fr_0.9fr] bg-white rounded-3xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift transition-all"
+                      >
+                        <div
+                          className={`relative h-60 sm:h-80 lg:h-auto lg:min-h-[22rem] overflow-hidden bg-gradient-to-br ${featured.gradient}`}
+                        >
+                          <img
+                            src={featured.image}
+                            alt={featured.title}
+                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#153964]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <span className="absolute top-4 left-4 text-[10px] font-bold uppercase tracking-wide text-white bg-[#7CB93D] rounded-full px-3 py-1.5">
+                            Featured
+                          </span>
+                        </div>
+                        <div className="p-6 sm:p-9 flex flex-col justify-center">
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
+                            <span className="text-[10px] font-bold uppercase tracking-wide text-[#4C7A1F] bg-[#EAF6DE] rounded-full px-2.5 py-1">
+                              {featured.tag || "Article"}
+                            </span>
+                            <span>{featured.displayDate}</span>
+                            <span className="w-1 h-1 rounded-full bg-slate-300" />
+                            <span>{readMins(featured.excerpt)} min read</span>
+                          </div>
+                          <h2 className="font-display text-2xl sm:text-3xl text-[#1E4C8C] font-medium mt-4 leading-snug group-hover:text-[#6FA82C] transition-colors">
+                            {featured.title}
+                          </h2>
+                          <p className="text-slate-600 text-[15px] mt-3.5 leading-relaxed line-clamp-3 flex-1">
+                            {featured.excerpt}
+                          </p>
+                          <span className="inline-flex items-center gap-2 mt-6 text-[#1E4C8C] font-semibold text-sm group-hover:text-[#6FA82C] transition-colors">
+                            Read More
+                            <ArrowRight
+                              size={16}
+                              className="group-hover:translate-x-1 transition-transform"
+                            />
+                          </span>
+                        </div>
+                      </Link>
+                    </motion.div>
 
-                    <div className="p-5 flex flex-col">
-                      <p className="text-xs text-slate-500">{post.displayDate}</p>
-                      <h2 className="font-display text-lg text-[#1E4C8C] font-medium mt-1.5 leading-snug group-hover:text-[#6FA82C] transition-colors">
-                        {post.title}
-                      </h2>
-                      <p className="text-slate-500 text-sm mt-2 leading-relaxed line-clamp-2 flex-1">
-                        {post.excerpt}
-                      </p>
-                      <span className="inline-flex items-center gap-1.5 text-[#1E4C8C] text-sm font-semibold mt-4">
-                        Read More
-                        <ArrowRight
-                          size={14}
-                          className="group-hover:translate-x-1 transition-transform"
-                        />
-                      </span>
-                    </div>
-                  </Link>
-                </motion.article>
-              ))}
+                    {/* Remaining posts */}
+                    {rest.length > 0 && (
+                      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {rest.map((post) => (
+                          <motion.article key={post.id} variants={fadeUp}>
+                            <Link
+                              to={`/blog/${post.slug}`}
+                              className="group flex flex-col h-full bg-white rounded-3xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
+                            >
+                              <div
+                                className={`h-52 bg-gradient-to-br ${post.gradient} relative overflow-hidden`}
+                              >
+                                <img
+                                  src={post.image}
+                                  alt={post.title}
+                                  loading="lazy"
+                                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = "none";
+                                  }}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#153964]/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <span className={TAG_CHIP}>{post.tag || "Article"}</span>
+                              </div>
+
+                              <div className="p-5 flex flex-col flex-1">
+                                <div className="flex items-center gap-2 text-xs text-slate-500">
+                                  <span>{post.displayDate}</span>
+                                  <span className="w-1 h-1 rounded-full bg-slate-300" />
+                                  <span>{readMins(post.excerpt)} min read</span>
+                                </div>
+                                <h2 className="font-display text-lg text-[#1E4C8C] font-medium mt-2 leading-snug group-hover:text-[#6FA82C] transition-colors line-clamp-2">
+                                  {post.title}
+                                </h2>
+                                <p className="text-slate-500 text-sm mt-2 leading-relaxed line-clamp-3 flex-1">
+                                  {post.excerpt}
+                                </p>
+                                <span className="inline-flex items-center gap-1.5 text-[#1E4C8C] text-sm font-semibold mt-4">
+                                  Read More
+                                  <ArrowRight
+                                    size={14}
+                                    className="group-hover:translate-x-1 transition-transform"
+                                  />
+                                </span>
+                              </div>
+                            </Link>
+                          </motion.article>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </motion.div>
           )}
         </div>

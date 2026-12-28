@@ -10,6 +10,9 @@ import {
   CalendarDays,
   Newspaper,
   Tag,
+  Clock,
+  Copy,
+  Check,
 } from "lucide-react";
 import { blogPosts } from "../../data/staticData";
 import blogService from "../../services/blog.service";
@@ -48,11 +51,39 @@ const staticByIdSlug = (slug) => {
   return idx >= 0 ? toPost(blogPosts[idx], idx) : null;
 };
 
+/** excerpt word-count ÷ 200 wpm → "3 min read" */
+const readMins = (t) =>
+  Math.max(1, Math.round(String(t || "").trim().split(/\s+/).filter(Boolean).length / 200));
+
 export default function BlogDetailPage() {
   const { slug } = useParams();
   const [post, setPost] = useState(null);
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  // Reading progress (page scroll %)
+  useEffect(() => {
+    const onScroll = () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      setProgress(max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [slug]);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      /* clipboard blocked — still show feedback */
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -146,9 +177,28 @@ export default function BlogDetailPage() {
         {post.image && <meta property="og:image" content={post.image} />}
       </Helmet>
 
+      {/* Reading progress bar (under sticky header) */}
+      <div className="fixed top-16 sm:top-[72px] left-0 right-0 h-1 z-40 bg-[#1E4C8C]/10">
+        <div
+          className="h-full bg-gradient-to-r from-[#7CB93D] to-[#8BC53F] transition-[width] duration-150"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
       {/* Hero */}
       <div className="relative overflow-hidden bg-[#153964] text-white">
-        <div className="absolute inset-0 bg-gradient-to-r from-[#153964] via-[#1E4C8C]/90 to-[#1E4C8C]/65" />
+        {post.image && (
+          <img
+            src={post.image}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-30 blur-[2px] scale-105"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#153964] via-[#1E4C8C]/92 to-[#1E4C8C]/75" />
         <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#8BC53F]/20 blur-3xl" />
 
         <div className="relative max-w-4xl mx-auto px-5 lg:px-8 py-12 sm:py-16">
@@ -174,6 +224,9 @@ export default function BlogDetailPage() {
             <div className="flex flex-wrap items-center gap-4 mt-5 text-sm text-white/60">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays size={14} /> {post.displayDate}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock size={14} /> {readMins(post.excerpt)} min read
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Tag size={14} /> {post.tag || "Insights"}
@@ -211,26 +264,66 @@ export default function BlogDetailPage() {
           variants={fadeUp}
           className="max-w-3xl mx-auto px-5 lg:px-8 pt-10 pb-6"
         >
-          {post.excerpt && (
-            <p className="text-lg sm:text-xl text-slate-700 leading-relaxed font-medium border-l-4 border-[#6FA82C] pl-5 mb-8">
-              {post.excerpt}
-            </p>
-          )}
+          {/* Real content — excerpt holds the article (blank-line separated paragraphs) */}
+          {(() => {
+            const paras = String(post.excerpt || "")
+              .split(/\r?\n\s*\r?\n/)
+              .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+              .filter(Boolean);
+            return paras.length ? (
+              <div className="space-y-5">
+                {paras.map((p, i) => (
+                  <p
+                    key={i}
+                    className={`text-slate-700 leading-relaxed text-[15px] sm:text-base ${
+                      i === 0
+                        ? "text-lg sm:text-xl font-medium first-letter:font-display first-letter:text-6xl first-letter:leading-[0.85] first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:text-[#6FA82C]"
+                        : ""
+                    }`}
+                  >
+                    {p}
+                  </p>
+                ))}
+              </div>
+            ) : null;
+          })()}
 
-          <div className="prose-blog space-y-5">
-            <p className="text-slate-600 leading-relaxed text-[15px] sm:text-base">
-              At Edge Mile Realty, we believe an informed decision is the first step toward the
-              right address. Our team constantly studies buyer behaviour, locality dynamics and
-              pricing patterns so you don&apos;t have to guess.
-            </p>
-            <p className="text-slate-600 leading-relaxed text-[15px] sm:text-base">
-              Whether you are a first-time buyer or a seasoned investor, take a moment to explore
-              this article, bookmark what resonates, and reach out to our advisors whenever you
-              are ready to take the next step.
-            </p>
+          {/* Share */}
+          <div className="mt-10 flex items-center gap-3 flex-wrap">
+            <span className="text-xs font-semibold tracking-[0.15em] uppercase text-slate-500">
+              Share
+            </span>
+            <button
+              type="button"
+              onClick={copyLink}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white border border-[#1E4C8C]/15 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] rounded-full px-3.5 py-2 transition-colors"
+            >
+              {copied ? <Check size={13} className="text-[#6FA82C]" /> : <Copy size={13} />}
+              {copied ? "Copied!" : "Copy link"}
+            </button>
+            <a
+              href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(
+                typeof window !== "undefined" ? window.location.href : ""
+              )}&text=${encodeURIComponent(post.title)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white border border-[#1E4C8C]/15 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] rounded-full px-3.5 py-2 transition-colors"
+            >
+              <span className="font-bold">X</span> Post
+            </a>
+            <a
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+                typeof window !== "undefined" ? window.location.href : ""
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white border border-[#1E4C8C]/15 text-[#1E4C8C] hover:border-[#7CB93D] hover:text-[#6FA82C] rounded-full px-3.5 py-2 transition-colors"
+            >
+              <span className="font-bold">f</span> Share
+            </a>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-[#1E4C8C]/10 flex items-center justify-between gap-4 flex-wrap">
+          <div className="mt-8 pt-6 border-t border-[#1E4C8C]/10 flex items-center justify-between gap-4 flex-wrap">
             <Link
               to="/blog"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#1E4C8C] hover:text-[#6FA82C] transition-colors"
@@ -263,7 +356,7 @@ export default function BlogDetailPage() {
                 <Link
                   key={r.id}
                   to={`/blog/${r.slug}`}
-                  className="group block bg-white rounded-2xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
+                  className="group block bg-white rounded-3xl border border-[#1E4C8C]/10 overflow-hidden hover:shadow-lift hover:-translate-y-1 transition-all"
                 >
                   <div className={`h-40 bg-gradient-to-br ${r.gradient} relative overflow-hidden`}>
                     <img
@@ -275,10 +368,16 @@ export default function BlogDetailPage() {
                         e.currentTarget.style.display = "none";
                       }}
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#153964]/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wide text-[#4C7A1F] bg-[#EAF6DE]/95 backdrop-blur rounded-full px-2.5 py-1">
+                      {r.tag || "Article"}
+                    </span>
                   </div>
-                  <div className="p-4">
-                    <p className="text-xs text-slate-500">{r.displayDate}</p>
-                    <h3 className="font-display text-base text-[#1E4C8C] font-medium mt-1 leading-snug group-hover:text-[#6FA82C] transition-colors line-clamp-2">
+                  <div className="p-5">
+                    <p className="text-xs text-slate-500">
+                      {r.displayDate} · {readMins(r.excerpt)} min read
+                    </p>
+                    <h3 className="font-display text-base text-[#1E4C8C] font-medium mt-1.5 leading-snug group-hover:text-[#6FA82C] transition-colors line-clamp-2">
                       {r.title}
                     </h3>
                   </div>
