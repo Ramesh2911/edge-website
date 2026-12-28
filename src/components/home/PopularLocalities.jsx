@@ -51,19 +51,19 @@ export default function PopularLocalities() {
         subtitle="Discover prime locations with great connectivity and lifestyle"
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mt-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-8">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="aspect-[3/4] rounded-2xl bg-slate-200 animate-pulse"
+                className="aspect-[4/3] rounded-xl bg-slate-200 animate-pulse"
               />
             ))
           : cities.map((loc) => (
               <Link
                 key={loc.id}
                 to={`/properties?city=${encodeURIComponent(loc.city)}`}
-                className="group relative aspect-[3/4] rounded-2xl overflow-hidden shadow-card hover:shadow-lift transition-all duration-300"
+                className="group relative aspect-[4/3] rounded-xl overflow-hidden shadow-card hover:shadow-lift transition-all duration-300"
               >
                 <img
                   src={loc.image}
@@ -75,20 +75,20 @@ export default function PopularLocalities() {
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4">
-                  <span className="inline-flex items-center gap-1 text-white/90 text-[11px] font-semibold uppercase tracking-wide">
-                    <MapPin size={12} className="text-[#8BC53F]" /> City
+                <div className="absolute inset-x-0 bottom-0 p-3">
+                  <span className="inline-flex items-center gap-1 text-white/90 text-[10px] font-semibold uppercase tracking-wide">
+                    <MapPin size={11} className="text-[#8BC53F]" /> City
                   </span>
-                  <h3 className="font-display text-lg sm:text-xl text-white font-medium leading-tight mt-0.5 truncate">
+                  <h3 className="font-display text-base sm:text-lg text-white font-medium leading-tight mt-0.5 truncate">
                     {loc.city}
                   </h3>
-                  <p className="text-white/80 text-xs mt-1">
+                  <p className="text-white/80 text-[11px] mt-0.5">
                     {loc.count > 0
                       ? `${loc.count} ${loc.count === 1 ? "Property" : "Properties"}`
                       : "View properties"}
                   </p>
                 </div>
-                <span className="absolute inset-0 border-2 border-transparent group-hover:border-[#7CB93D]/70 rounded-2xl transition-colors pointer-events-none" />
+                <span className="absolute inset-0 border-2 border-transparent group-hover:border-[#7CB93D]/70 rounded-xl transition-colors pointer-events-none" />
               </Link>
             ))}
       </div>
