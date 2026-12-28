@@ -59,7 +59,7 @@ export default function PopularLocalities() {
                 className="aspect-[3/4] rounded-2xl bg-slate-200 animate-pulse"
               />
             ))
-          : cities.map((loc, i) => (
+          : cities.map((loc) => (
               <Link
                 key={loc.id}
                 to={`/properties?city=${encodeURIComponent(loc.city)}`}

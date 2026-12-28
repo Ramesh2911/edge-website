@@ -22,16 +22,27 @@ function initialsOf(name) {
 function DeveloperCard({ dev, index = 0 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showLogo = dev.logo && !imgFailed;
+  const desc = dev.desc || dev.description || "";
 
-  const cardInner = (
-    <>
-      <div className="h-28 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden">
+  return (
+    <div
+      className={`shrink-0 w-[300px] h-[286px] bg-white rounded-2xl border border-[#1E4C8C]/10 p-5 shadow-card transition-all duration-300 hover:shadow-lift hover:-translate-y-1.5 flex flex-col ${
+        dev.website ? "cursor-pointer" : ""
+      }`}
+      onClick={
+        dev.website
+          ? () => window.open(dev.website, "_blank", "noopener,noreferrer")
+          : undefined
+      }
+    >
+      {/* Logo tile */}
+      <div className="h-28 shrink-0 rounded-xl bg-gradient-to-br from-[#F8FAFD] to-[#EAF1FB] border border-[#1E4C8C]/5 flex items-center justify-center overflow-hidden">
         {showLogo ? (
           <img
             src={dev.logo}
             alt={`${dev.name} logo`}
             loading="lazy"
-            className="max-h-24 max-w-[85%] object-contain"
+            className="max-h-20 max-w-[80%] object-contain"
             onError={() => setImgFailed(true)}
           />
         ) : (
@@ -44,35 +55,35 @@ function DeveloperCard({ dev, index = 0 }) {
           </span>
         )}
       </div>
-      <p className="font-display text-base text-[#1E4C8C] font-medium mt-4">{dev.name}</p>
-      <p className="text-slate-500 text-xs mt-1.5 leading-relaxed line-clamp-3">
-        {dev.desc || dev.description || ""}
-      </p>
-      {dev.website && (
-        <span className="inline-block text-xs font-semibold text-[#6FA82C] mt-2.5">
-          Visit website →
-        </span>
-      )}
-    </>
-  );
 
-  const baseClass =
-    "shrink-0 w-[300px] bg-white rounded-2xl border border-[#1E4C8C]/10 p-5 shadow-card transition-all duration-300";
-
-  if (dev.website) {
-    return (
-      <a
-        href={dev.website}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${baseClass} block hover:shadow-lift hover:-translate-y-1.5`}
+      <p
+        className="font-display text-base text-[#1E4C8C] font-medium mt-4 truncate"
+        title={dev.name}
       >
-        {cardInner}
-      </a>
-    );
-  }
+        {dev.name}
+      </p>
 
-  return <div className={`${baseClass} hover:shadow-lift hover:-translate-y-1.5`}>{cardInner}</div>;
+      <p
+        className={`text-slate-500 text-xs mt-1.5 leading-relaxed line-clamp-3 flex-1 ${
+          desc ? "" : "opacity-0"
+        }`}
+      >
+        {desc || "Placeholder description for consistent card height."}
+      </p>
+
+      <span className="mt-auto pt-2 text-xs font-semibold text-[#6FA82C] flex items-center gap-1">
+        {dev.website ? (
+          <>
+            Visit website <span aria-hidden="true">→</span>
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-[#1E4C8C]/70">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#7CB93D]" /> Trusted Developer
+          </span>
+        )}
+      </span>
+    </div>
+  );
 }
 
 export default function Partners() {

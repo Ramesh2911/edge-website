@@ -1,11 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
 import { ImageOff, RefreshCw } from "lucide-react";
 import propertyService from "../../services/property.service";
 import SectionHeading from "../common/SectionHeading";
 import PropertyCard from "../common/PropertyCard";
-
-const GRID_LIMIT = 6;
 
 export default function PopularProperties() {
   const [categories, setCategories] = useState(["All Properties"]);
@@ -51,7 +48,7 @@ export default function PopularProperties() {
     fetchData();
   }, [fetchData, reload]);
 
-  const filtered =
+  const list =
     filter === "All Properties"
       ? properties
       : properties.filter((p) => {
@@ -59,7 +56,8 @@ export default function PopularProperties() {
           return mappedName.toLowerCase() === filter.toLowerCase();
         });
 
-  const list = filtered.slice(0, GRID_LIMIT);
+  // Single-line auto-scrolling marquee — list doubled for a seamless loop
+  const marqueeItems = list.length > 0 ? [...list, ...list] : [];
 
   const skeletonCard = (
     <div className="rounded-2xl overflow-hidden border border-[#1E4C8C]/10 bg-white animate-pulse">
@@ -123,23 +121,22 @@ export default function PopularProperties() {
             <p className="text-sm font-medium">No properties found in this category yet.</p>
           </div>
         ) : (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-7">
-              {list.map((p) => (
-                <PropertyCard key={p.id} p={p} />
+          <div className="mt-7 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <div
+              className="partner-marquee flex w-max py-2"
+              style={{ animationDuration: `${Math.max(5, list.length * 2.5)}s` }}
+            >
+              {marqueeItems.map((p, idx) => (
+                <div
+                  key={`${p.id}-${idx}`}
+                  className="mr-5 flex"
+                  aria-hidden={idx >= list.length}
+                >
+                  <PropertyCard p={p} className="w-[260px] shrink-0" />
+                </div>
               ))}
             </div>
-            {filtered.length > GRID_LIMIT && (
-              <div className="text-center mt-8">
-                <Link
-                  to="/properties"
-                  className="inline-block px-7 py-3 rounded-xl border border-[#1E4C8C] text-[#1E4C8C] hover:bg-[#1E4C8C] hover:text-white transition-colors font-semibold text-sm"
-                >
-                  View All {filtered.length} Properties →
-                </Link>
-              </div>
-            )}
-          </>
+          </div>
         )}
       </div>
     </section>
