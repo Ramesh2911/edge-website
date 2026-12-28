@@ -1063,8 +1063,10 @@ export const Testimonials = () => {
     const prev = () => setIdx((i) => (i - 1 + total) % total);
     const next = () => setIdx((i) => (i + 1) % total);
 
-    const active = testimonials[idx] || testimonials[0] || ['', '', ''];
-    const activeInitials = initialsOf(active.name);
+    // rows are arrays: [quote, name, role]
+    const [activeQuote = '', activeName = '', activeRole = ''] =
+        testimonials[idx] || testimonials[0] || [];
+    const activeInitials = initialsOf(activeName);
 
     return (
         <section className="py-16 sm:py-24 bg-[#FBF7EF] relative overflow-hidden">
@@ -1104,7 +1106,7 @@ export const Testimonials = () => {
                                     transition={{ duration: 0.35 }}
                                 >
                                     <blockquote className="font-display text-xl sm:text-2xl text-[#1E4C8C] leading-snug font-medium">
-                                        “{active.quote}”
+                                        “{activeQuote}”
                                     </blockquote>
                                     <div className="flex items-center justify-center gap-3 mt-7">
                                         <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#7CB93D] to-[#1E4C8C] text-white font-display font-semibold flex items-center justify-center text-sm shrink-0">
@@ -1112,10 +1114,10 @@ export const Testimonials = () => {
                                         </span>
                                         <div className="text-left">
                                             <cite className="not-italic block text-sm font-bold text-slate-800">
-                                                {active.name}
+                                                {activeName}
                                             </cite>
                                             <span className="text-[#6FA82C] text-xs font-semibold">
-                                                {active.role}
+                                                {activeRole}
                                             </span>
                                         </div>
                                     </div>
