@@ -34,13 +34,14 @@ export default function HeroSlider({ slides }) {
   };
 
   const renderSlide = (slide, i) => {
+    const active = i === current;
     const img = (
       <img
         src={slide.image}
         alt={slide.title || ""}
         loading={i === 0 ? "eager" : "lazy"}
         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-          i === current ? "opacity-100" : "opacity-0"
+          active ? "opacity-100 kenburns-active" : "opacity-0"
         }`}
         onError={(e) => {
           e.currentTarget.style.display = "none";
@@ -59,13 +60,16 @@ export default function HeroSlider({ slides }) {
 
   return (
     <section
-      className="relative overflow-hidden min-h-[300px] sm:h-[380px] lg:h-[440px]"
+      className="relative overflow-hidden min-h-[320px] sm:h-[420px] lg:h-[520px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
       {slides.map(renderSlide)}
+
+      {/* Depth gradient — adds contrast under the search card and arrows */}
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/35 via-transparent to-black/10" />
 
       {/* Side arrows — visible on all sizes (dots removed; card covers hero bottom) */}
       {total > 1 && (

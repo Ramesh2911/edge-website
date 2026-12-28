@@ -53,3 +53,111 @@ body {
     animation: none;
   }
 }
+
+/* Hero — slow Ken Burns zoom on the active slide */
+@keyframes kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.09);
+  }
+}
+
+.kenburns-active {
+  animation: kenburns 14s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kenburns-active {
+    animation: none;
+  }
+}
+
+/* Lead popup entrance */
+@keyframes leadBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes leadModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lead-backdrop-enter {
+  animation: leadBackdropIn 0.28s ease-out;
+}
+
+.lead-modal-enter {
+  animation: leadModalIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lead-heading-fade {
+  animation: leadBackdropIn 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead-backdrop-enter,
+  .lead-modal-enter,
+  .lead-heading-fade {
+    animation: none;
+  }
+}
+
+/* Range slider (Home Loan EMI) — visible thumb in WebKit + Firefox */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #eaf1fb;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #7cb93d;
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(30, 76, 140, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #eaf1fb;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #7cb93d;
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(30, 76, 140, 0.35);
+  cursor: pointer;
+}

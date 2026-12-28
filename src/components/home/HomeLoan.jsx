@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { Check, Home, X } from "lucide-react";
 import loanService from "../../services/loan.service";
 
@@ -107,7 +107,6 @@ export default function HomeLoan() {
 
   return (
     <section className="max-w-7xl mx-auto px-5 lg:px-8 pt-6 sm:pt-8 pb-10 sm:pb-14">
-      <Toaster position="top-right" />
       <div className="bg-gradient-to-br from-[#153964] to-[#1E4C8C] rounded-3xl overflow-hidden grid sm:grid-cols-2 shadow-xl shadow-[#153964]/20">
         {/* Left — content */}
         <div className="p-8 sm:p-10 flex flex-col justify-center">

@@ -23,8 +23,8 @@ function DeveloperCard({ dev, index = 0 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showLogo = dev.logo && !imgFailed;
 
-  return (
-    <div className="shrink-0 w-[300px] bg-white rounded-2xl border border-[#1E4C8C]/10 p-5 shadow-card">
+  const cardInner = (
+    <>
       <div className="h-28 rounded-xl bg-slate-50 flex items-center justify-center overflow-hidden">
         {showLogo ? (
           <img
@@ -48,8 +48,31 @@ function DeveloperCard({ dev, index = 0 }) {
       <p className="text-slate-500 text-xs mt-1.5 leading-relaxed line-clamp-3">
         {dev.desc || dev.description || ""}
       </p>
-    </div>
+      {dev.website && (
+        <span className="inline-block text-xs font-semibold text-[#6FA82C] mt-2.5">
+          Visit website →
+        </span>
+      )}
+    </>
   );
+
+  const baseClass =
+    "shrink-0 w-[300px] bg-white rounded-2xl border border-[#1E4C8C]/10 p-5 shadow-card transition-all duration-300";
+
+  if (dev.website) {
+    return (
+      <a
+        href={dev.website}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${baseClass} block hover:shadow-lift hover:-translate-y-1.5`}
+      >
+        {cardInner}
+      </a>
+    );
+  }
+
+  return <div className={`${baseClass} hover:shadow-lift hover:-translate-y-1.5`}>{cardInner}</div>;
 }
 
 export default function Partners() {
