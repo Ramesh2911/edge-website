@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { ChevronLeft, ChevronRight, ImageOff, RefreshCw } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { ImageOff, RefreshCw } from "lucide-react";
 import propertyService from "../../services/property.service";
 import SectionHeading from "../common/SectionHeading";
 import PropertyCard from "../common/PropertyCard";
@@ -12,7 +12,6 @@ export default function FeaturedProperties() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
-  const trackRef = useRef(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -57,13 +56,8 @@ export default function FeaturedProperties() {
           return mappedName.toLowerCase() === filter.toLowerCase();
         });
 
-  const scroll = (dir) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.querySelector(":scope > *");
-    const step = (card ? card.offsetWidth : 300) + 20;
-    el.scrollBy({ left: dir * step, behavior: "smooth" });
-  };
+  // Single-line auto-scrolling marquee — list doubled for a seamless loop
+  const marqueeItems = list.length > 0 ? [...list, ...list] : [];
 
   const skeletonCard = (
     <div className="shrink-0 w-[280px] sm:w-[300px] snap-start rounded-2xl overflow-hidden border border-[#1E4C8C]/10 bg-white animate-pulse">
@@ -103,27 +97,8 @@ export default function FeaturedProperties() {
         ))}
       </div>
 
-      {/* Scroll-snap carousel */}
-      <div className="relative mt-6">
-        {!loading && !error && list.length > 1 && (
-          <>
-            <button
-              onClick={() => scroll(-1)}
-              aria-label="Scroll left"
-              className="hidden sm:flex absolute -left-3 top-[40%] z-10 w-10 h-10 rounded-full bg-white/95 hover:bg-white border border-[#1E4C8C]/10 text-[#1E4C8C] items-center justify-center shadow-card transition-colors"
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <button
-              onClick={() => scroll(1)}
-              aria-label="Scroll right"
-              className="absolute -right-1 sm:-right-3 top-[40%] z-10 w-10 h-10 rounded-full bg-white/95 hover:bg-white border border-[#1E4C8C]/10 text-[#1E4C8C] flex items-center justify-center shadow-card transition-colors"
-            >
-              <ChevronRight size={20} />
-            </button>
-          </>
-        )}
-
+      {/* Auto-scrolling marquee */}
+      <div className="mt-7">
         {loading ? (
           <div className="flex gap-5 overflow-hidden pb-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -148,17 +123,21 @@ export default function FeaturedProperties() {
             <p className="text-sm font-medium">No featured properties yet. Check back soon.</p>
           </div>
         ) : (
-          <div
-            ref={trackRef}
-            className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-4 -mx-1 px-1"
-          >
-            {list.map((p) => (
-              <PropertyCard
-                key={p.id}
-                p={p}
-                className="shrink-0 w-[280px] sm:w-[300px] snap-start"
-              />
-            ))}
+          <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <div
+              className="partner-marquee flex w-max py-2"
+              style={{ animationDuration: `${Math.max(5, list.length * 2.5)}s` }}
+            >
+              {marqueeItems.map((p, idx) => (
+                <div
+                  key={`${p.id}-${idx}`}
+                  className="mr-5 flex"
+                  aria-hidden={idx >= list.length}
+                >
+                  <PropertyCard p={p} className="w-[260px] shrink-0" />
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
