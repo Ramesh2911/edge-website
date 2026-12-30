@@ -1,6 +1,6 @@
 import { ShieldCheck, Landmark, Scale, Wallet, Headphones, Eye } from "lucide-react";
 import { excellenceFeatures } from "../../data/staticData";
-import cardBg from "../../assets/Exclusive Zero Brokerage Deals.png";
+import cardBg from "../../assets/Exclusive Zero Brokerage Deals.jpeg";
 
 const iconMap = { ShieldCheck, Landmark, Scale, Wallet, Headphones, Eye };
 

@@ -1,5 +1,5 @@
 import slideModernApartment from "../assets/Modern Apartment Complex Under Blue Skies.png";
-import slideZeroBrokerage from "../assets/Exclusive Zero Brokerage Deals.png";
+import slideZeroBrokerage from "../assets/Exclusive Zero Brokerage Deals.jpeg";
 import slideConstruction from "../assets/Construction Site at Blue Hour.png";
 
 export const navLinks = [
