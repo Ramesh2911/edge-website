@@ -374,7 +374,7 @@ export default function Header() {
             className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold tracking-wide text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
           >
             Post Property
-            <span className="hidden sm:inline bg-[#7CB93D] text-white text-[10px] px-1.5 py-0.5 rounded-full">
+            <span className="inline bg-[#7CB93D] text-white text-[10px] px-1.5 py-0.5 rounded-full">
               FREE
             </span>
           </Link>
@@ -508,14 +508,6 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-3 pt-1">
-            <Link
-              to="/add-property"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-[#1E4C8C] bg-[#EAF6DE] border border-[#8BC53F] px-3 py-1.5 rounded-full"
-            >
-              Post Property
-              <span className="bg-[#7CB93D] text-white text-[10px] px-1.5 py-0.5 rounded-full">FREE</span>
-            </Link>
             {!user && (
               <button
                 onClick={() => {
