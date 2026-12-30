@@ -4,11 +4,6 @@ import {
   Menu,
   X,
   ChevronDown,
-  Heart,
-  ClipboardList,
-  KeyRound,
-  UserRound,
-  Building2,
   LogOut,
   Bell,
 } from "lucide-react";
@@ -23,13 +18,6 @@ import logo from "../../assets/logo.png";
 // ------------------------------------------------------------
 // Static menu data
 // ------------------------------------------------------------
-
-const GUEST_MENU = [
-  { to: "/add-property", icon: Building2, label: "List Your Property" },
-  { to: "/wishlist", icon: Heart, label: "Shortlisted Properties" },
-  { to: "/buyer-requirement", icon: ClipboardList, label: "My Requirements" },
-  { to: "/forgot-password", icon: KeyRound, label: "Forgot Password" },
-];
 
 const ROLE_BADGE = {
   Buyer: "bg-[#EAF6DE] text-[#6FA82C] border-[#8BC53F]/40",
@@ -53,7 +41,6 @@ const menuItemClass =
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [openService, setOpenService] = useState(false);
-  const [openAccount, setOpenAccount] = useState(false);
   const [notifs, setNotifs] = useState([]);
   const [unread, setUnread] = useState(0);
   const [openBell, setOpenBell] = useState(false);
@@ -432,83 +419,20 @@ export default function Header() {
             )
           )}
 
-          {/* My Account accordion */}
-          <div className="border-t border-[#1E4C8C]/10 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpenAccount(!openAccount)}
-              className="flex items-center justify-between w-full text-slate-600 text-[15px] py-1"
-            >
-              <span className="flex items-center gap-2">
-                {user ? <Avatar size="sm" /> : <UserRound size={16} />}
-                {user ? `Hi, ${firstName}` : "My Account"}
-              </span>
-              <ChevronDown
-                size={15}
-                className={`transition-transform ${openAccount ? "rotate-180" : ""}`}
-              />
-            </button>
-
-            {openAccount && (
-              <div className="pl-4 mt-1 flex flex-col gap-2 border-l border-[#1E4C8C]/10 ml-1">
-                {user ? (
-                  <>
-                    <span
-                      className={`self-start text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${roleBadgeClass}`}
-                    >
-                      {roleLabel}
-                    </span>
-                    {accountLinks.map(({ to, icon: Icon, label }) => (
-                      <Link
-                        key={to}
-                        to={to}
-                        onClick={() => setOpen(false)}
-                        className="flex items-center gap-2 text-slate-500 text-sm py-0.5 hover:text-[#6FA82C]"
-                      >
-                        <Icon size={14} />
-                        {label}
-                      </Link>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpen(false);
-                        handleLogout();
-                      }}
-                      className="flex items-center gap-2 text-red-600 text-sm py-0.5"
-                    >
-                      <LogOut size={14} />
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to="/register"
-                      onClick={() => setOpen(false)}
-                      className="flex items-center justify-center gap-1.5 bg-[#7CB93D] hover:bg-[#6FA82C] text-white text-sm font-semibold py-2 rounded-lg transition-colors"
-                    >
-                      Create Account
-                    </Link>
-                    {GUEST_MENU.map(({ to, icon: Icon, label }) => (
-                      <Link
-                        key={to}
-                        to={to}
-                        onClick={() => setOpen(false)}
-                        className="flex items-center gap-2 text-slate-500 text-sm py-0.5 hover:text-[#6FA82C]"
-                      >
-                        <Icon size={14} />
-                        {label}
-                      </Link>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
           <div className="flex items-center gap-3 pt-1">
-            {!user && (
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  handleLogout();
+                }}
+                className="flex items-center gap-2 text-sm font-semibold text-red-600 hover:text-red-700 transition-colors"
+              >
+                <LogOut size={15} />
+                Logout
+              </button>
+            ) : (
               <button
                 onClick={() => {
                   setOpen(false);
