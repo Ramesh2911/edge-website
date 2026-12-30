@@ -5,10 +5,8 @@ import {
     AwardsMarquee,
     CompanyOverview,
     StatsAndValue,
-    Milestones,
     ServicesAndJourney,
     OfficeGallery,
-    TeamSection,
     Testimonials,
     CTABanner,
 } from '../../components/About/AboutSections';
@@ -21,10 +19,8 @@ export default function About() {
             <AwardsMarquee />
             <CompanyOverview />
             <StatsAndValue />
-            <Milestones />
             <ServicesAndJourney />
             <OfficeGallery />
-            <TeamSection />
             <Testimonials />
             <CTABanner />
         </main>
