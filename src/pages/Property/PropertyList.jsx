@@ -5,12 +5,13 @@ import {
     List,
     SlidersHorizontal,
     Search,
-    MapPin,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     X,
     SearchX,
     GitCompare,
+    Mic,
 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import SEO from '../../components/Contact/SEO';
@@ -23,7 +24,6 @@ import propertyService from '../../services/property.service';
 import { useWishlist } from '../../context/WishlistContext';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import { formatPrice } from '../../utils/formatPrice';
-import useDebouncedInput from '../../hooks/useDebouncedInput';
 
 // ============================================================
 // Helpers
@@ -243,6 +243,7 @@ export default function PropertyList() {
     const [compareMap, setCompareMap] = useState({}); // id → card object (survives pagination)
     const [compareOpen, setCompareOpen] = useState(false);
     const [keywordDraft, setKeywordDraft] = useState('');
+    const [isListening, setIsListening] = useState(false);
 
     // Filters are DERIVED from the URL, so they stay in sync with the address
     // bar, browser back/forward, and externally shared links.
@@ -314,12 +315,6 @@ export default function PropertyList() {
         [applyFilters, keywordDraft]
     );
 
-    // Hero "City or locality" input — commits after a pause instead of
-    // firing an API request on every keystroke.
-    const [locDraft, setLocDraft] = useDebouncedInput(filters.location, (v) =>
-        handleFilterChange({ ...filters, location: v })
-    );
-
     const handleReset = useCallback(() => {
         setSearchParams(new URLSearchParams());
     }, [setSearchParams]);
@@ -330,6 +325,47 @@ export default function PropertyList() {
     const handleSearchSubmit = (e) => {
         e.preventDefault();
         applyFilters({ ...filters, keyword: keywordDraft });
+    };
+
+    // Hero type dropdown — single category mirrors the sidebar chips
+    // (picking one replaces any multi-select from the sidebar).
+    const handleTypeChange = (e) => {
+        const v = e.target.value;
+        applyFilters({
+            ...filters,
+            keyword: keywordDraft,
+            propertyTypes: v ? [v] : [],
+        });
+    };
+
+    // Voice search — same behaviour as the home page Hero search.
+    const handleVoiceSearch = () => {
+        if (
+            !('webkitSpeechRecognition' in window) &&
+            !('SpeechRecognition' in window)
+        ) {
+            toast.error('Voice search is not supported in your browser');
+            return;
+        }
+
+        const SpeechRecognition =
+            window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-IN';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => setIsListening(true);
+        recognition.onend = () => setIsListening(false);
+        recognition.onerror = () => setIsListening(false);
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            setKeywordDraft(transcript);
+            applyFilters({ ...filters, keyword: transcript });
+        };
+
+        recognition.start();
     };
 
     const handlePageChange = (newPage) => {
@@ -536,6 +572,36 @@ export default function PropertyList() {
                             onSubmit={handleSearchSubmit}
                             className="mt-10 max-w-3xl mx-auto bg-white/[0.07] backdrop-blur-xl border border-white/20 rounded-[20px] p-2 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] flex flex-col sm:flex-row gap-2 pl-fade pl-delay-2 hover:bg-white/[0.1] transition-colors"
                         >
+                            <div className="relative sm:w-48 shrink-0">
+                                <select
+                                    value={
+                                        filters.propertyTypes.length === 1
+                                            ? filters.propertyTypes[0]
+                                            : ''
+                                    }
+                                    onChange={handleTypeChange}
+                                    aria-label="Property type"
+                                    className="w-full appearance-none bg-white/[0.06] border border-white/15 rounded-xl pl-4 pr-9 py-3.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#7CB93D] cursor-pointer"
+                                >
+                                    <option value="" className="text-slate-800 bg-white">
+                                        All Types
+                                    </option>
+                                    {typeOptions.map((t) => (
+                                        <option
+                                            key={t}
+                                            value={t}
+                                            className="text-slate-800 bg-white"
+                                        >
+                                            {t}
+                                        </option>
+                                    ))}
+                                </select>
+                                <ChevronDown
+                                    size={16}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 pointer-events-none"
+                                />
+                            </div>
+                            <div className="hidden sm:block w-px bg-white/15 my-2" />
                             <div className="relative flex-1">
                                 <Search
                                     size={17}
@@ -545,23 +611,21 @@ export default function PropertyList() {
                                     type="text"
                                     value={keywordDraft}
                                     onChange={(e) => setKeywordDraft(e.target.value)}
-                                    placeholder="Search by title, city or property ID…"
-                                    className="w-full bg-transparent border-none rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
+                                    placeholder='Search "Farm house in Kolkata below 1 cr"'
+                                    className="w-full bg-transparent border-none rounded-xl pl-11 pr-11 py-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
                                 />
-                            </div>
-                            <div className="hidden sm:block w-px bg-white/15 my-2" />
-                            <div className="relative flex-1">
-                                <MapPin
-                                    size={17}
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7CB93D]"
-                                />
-                                <input
-                                    type="text"
-                                    value={locDraft}
-                                    onChange={(e) => setLocDraft(e.target.value)}
-                                    placeholder="City or locality"
-                                    className="w-full bg-transparent border-none rounded-xl pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-white/45 focus:outline-none"
-                                />
+                                <button
+                                    type="button"
+                                    aria-label="Voice search"
+                                    onClick={handleVoiceSearch}
+                                    className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors ${
+                                        isListening
+                                            ? 'text-red-400 animate-pulse'
+                                            : 'text-white/55 hover:text-[#7CB93D]'
+                                    }`}
+                                >
+                                    <Mic size={17} />
+                                </button>
                             </div>
                             <button
                                 type="submit"

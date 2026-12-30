@@ -207,7 +207,7 @@ export default function Hero() {
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 onFocus={() => setShowRecent(false)}
-                placeholder='Search "Farm house in Punjab below 1 cr"'
+                placeholder='Search "Farm house in Kolkata below 1 cr"'
                 className="w-full bg-[#EAF1FB] border border-[#1E4C8C]/10 rounded-xl pl-11 pr-12 py-3.5 text-sm text-[#1E4C8C] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7CB93D]"
               />
               <button
