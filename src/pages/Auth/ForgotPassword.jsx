@@ -56,6 +56,16 @@ export default function ForgotPasswordPage() {
         formState: { errors: mobileErrors },
     } = useForm({ mode: "onTouched" });
 
+    const { onChange: onMobileChange, ...mobileField } = registerMobile("mobile", {
+        required: "Mobile number is required",
+        pattern: { value: MOBILE_PATTERN, message: "Enter a valid 10-digit mobile number" },
+    });
+
+    const handleMobileInput = (e) => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
+        onMobileChange(e);
+    };
+
     const requestOtp = async (data) => {
         setSubmitting(true);
         try {
@@ -336,10 +346,9 @@ export default function ForgotPasswordPage() {
                                                 type="tel"
                                                 autoComplete="tel-national"
                                                 placeholder="98765 43210"
-                                                {...registerMobile("mobile", {
-                                                    required: "Mobile number is required",
-                                                    pattern: { value: MOBILE_PATTERN, message: "Enter a valid 10-digit mobile number" },
-                                                })}
+                                                maxLength={10}
+                                                {...mobileField}
+                                                onChange={handleMobileInput}
                                                 className={`w-full border rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 transition-colors ${mobileErrors.mobile
                                                     ? "border-red-400 focus:ring-red-200"
                                                     : "border-slate-200 focus:ring-[#8BC53F] focus:border-[#8BC53F]"
